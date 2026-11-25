@@ -1,0 +1,122 @@
+[
+  {
+    "item_id": "INV-001",
+    "code_id": "WELLA-6/77",
+    "brand_name": "威娜",
+    "product_name": "可丽丝 6/77 深咖啡棕 (60g)",
+    "stock_tubes": 2,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 14,
+    "traditional_agent_price": 38,
+    "platform_group_price": 32.5,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-002",
+    "code_id": "WELLA-6/0",
+    "brand_name": "威娜",
+    "product_name": "可丽丝 6/0 深自然棕 (60g)",
+    "stock_tubes": 1,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 11,
+    "traditional_agent_price": 38,
+    "platform_group_price": 32.68,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-003",
+    "code_id": "SCHWARZKOPF-6-0",
+    "brand_name": "施华蔻",
+    "product_name": "伊采 IGORA 6-0 深自然棕 (60g)",
+    "stock_tubes": 4,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 13,
+    "traditional_agent_price": 35,
+    "platform_group_price": 30.1,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-004",
+    "code_id": "LOREAL-5.0",
+    "brand_name": "欧莱雅",
+    "product_name": "美丝雅 5.0 自然浅棕 (60g)",
+    "stock_tubes": 8,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 12,
+    "traditional_agent_price": 41,
+    "platform_group_price": 35.26,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-005",
+    "code_id": "FIOLE-6-CB",
+    "brand_name": "菲灵",
+    "product_name": "曜变 6-CB 冷茶棕 (60g)",
+    "stock_tubes": 12,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 8,
+    "traditional_agent_price": 28,
+    "platform_group_price": 24.08,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-006",
+    "code_id": "WENYA-5/0",
+    "brand_name": "温雅",
+    "product_name": "精纯 5/0 自然深棕 (60g)",
+    "stock_tubes": 9,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 11,
+    "traditional_agent_price": 18,
+    "platform_group_price": 15.48,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-007",
+    "code_id": "WELLA-P6",
+    "brand_name": "威娜",
+    "product_name": "可丽丝 6% 6% 双氧奶 (60g)",
+    "stock_tubes": 17,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 20,
+    "traditional_agent_price": 15,
+    "platform_group_price": 12.9,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-008",
+    "code_id": "SCHWARZKOPF-P9",
+    "brand_name": "施华蔻",
+    "product_name": "伊采 IGORA 9% 9% 双氧奶 (60g)",
+    "stock_tubes": 5,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 9,
+    "traditional_agent_price": 14.5,
+    "platform_group_price": 12.47,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-009",
+    "code_id": "FIOLE-P6",
+    "brand_name": "菲灵",
+    "product_name": "曜变 6% 6% 双氧奶 (60g)",
+    "stock_tubes": 11,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 10,
+    "traditional_agent_price": 16,
+    "platform_group_price": 13.76,
+    "platform_commission_rate": 0.06
+  },
+  {
+    "item_id": "INV-010",
+    "code_id": "WENYA-6/77",
+    "brand_name": "温雅",
+    "product_name": "精纯 6/77 摩卡棕 (60g)",
+    "stock_tubes": 10,
+    "reorder_threshold": 5,
+    "monthly_usage_tubes": 9,
+    "traditional_agent_price": 18.5,
+    "platform_group_price": 15.91,
+    "platform_commission_rate": 0.06
+  }
+]

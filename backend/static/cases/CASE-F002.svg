@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" role="img" aria-labelledby="title">
+  <title id="title">圆脸及肩外扩层次结构示意（演示插画）</title>
+  <rect width="360" height="330" rx="24" fill="#e3e9dd"/>
+  <circle cx="180" cy="152" r="116" fill="#fff" opacity=".38"/>
+  <path d="M106 251 Q88 138 120 85 Q139 46 180 56 Q241 51 252 113 Q267 146 255 251 Q219 266 184 243 Q130 260 106 251Z" fill="#322825"/>
+  <path d="M80 278 Q100 251 153 245 L158 201 H201 L207 245 Q256 253 280 278Z" fill="#b5836c"/>
+  <path d="M120 132 C120 64 240 64 240 132 C241 213 119 241 120 132Z" fill="#e6b297"/>
+  <path d="M114 145 Q110 78 161 73 Q200 89 226 79 Q249 97 245 145 Q220 130 200 103 Q154 123 114 145Z" fill="#322825"/>
+  <path d="M139 150 Q151 143 164 151 M197 151 Q211 143 222 151 M176 167 L171 179 H181 M165 193 Q180 199 195 193" fill="none" stroke="#875b50" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M126 122 Q142 89 172 85 M227 101 Q237 117 237 127" fill="none" stroke="#fff" stroke-width="2" opacity=".2"/>
+  <text x="180" y="309" text-anchor="middle" font-size="14" font-family="sans-serif" fill="#4e423d">演示插画 · 圆脸 · CASE-F002</text>
+</svg>

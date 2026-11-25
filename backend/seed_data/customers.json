@@ -1,0 +1,77 @@
+[
+  {
+    "customer_uid": "CUST-1001",
+    "name": "张姐",
+    "phone_masked": "138****6621",
+    "gender": "female",
+    "face_geometry_json": {
+      "age_group": "36_45",
+      "grey_hair_ratio": 40
+    },
+    "allergy_history": "",
+    "has_black_dye_history": 1,
+    "has_wax_history": 0,
+    "bleach_count_last_year": 0,
+    "current_damage_level": 2,
+    "preference_notes": "42岁；演示档案；近半年用过植物泡泡染黑油；希望盖白发",
+    "created_at": "2026-11-25T00:00:00Z",
+    "updated_at": "2026-11-25T00:00:00Z"
+  },
+  {
+    "customer_uid": "CUST-1002",
+    "name": "小林",
+    "phone_masked": "137****2219",
+    "gender": "female",
+    "face_geometry_json": {
+      "age_group": "18_25"
+    },
+    "allergy_history": "",
+    "has_black_dye_history": 0,
+    "has_wax_history": 0,
+    "bleach_count_last_year": 2,
+    "current_damage_level": 4,
+    "preference_notes": "22岁；演示档案；希望浅潮色和热烫",
+    "created_at": "2026-11-25T00:00:00Z",
+    "updated_at": "2026-11-25T00:00:00Z"
+  },
+  {
+    "customer_uid": "CUST-1003",
+    "name": "王阿姨",
+    "phone_masked": "139****5132",
+    "gender": "female",
+    "face_geometry_json": {
+      "age_group": "46_plus",
+      "is_multi_section": true
+    },
+    "allergy_history": "染发膏轻度头皮过敏史",
+    "has_black_dye_history": 0,
+    "has_wax_history": 0,
+    "bleach_count_last_year": 0,
+    "current_damage_level": 2,
+    "preference_notes": "51岁；演示档案；新根、旧色发中与发尾为多段色",
+    "created_at": "2026-11-25T00:00:00Z",
+    "updated_at": "2026-11-25T00:00:00Z"
+  },
+  {
+    "customer_uid": "CUST-1004",
+    "name": "李同学",
+    "phone_masked": "136****2401",
+    "gender": "female",
+    "face_geometry_json": {
+      "age_group": "18_25",
+      "face_shape": "square_round",
+      "skull_crown": "low",
+      "hair_texture": "fine_soft",
+      "hair_volume": "thin",
+      "cheekbone_jaw": "wide_jaw"
+    },
+    "allergy_history": "",
+    "has_black_dye_history": 0,
+    "has_wax_history": 0,
+    "bleach_count_last_year": 0,
+    "current_damage_level": 1,
+    "preference_notes": "24岁；演示档案；原生健康发，预算150元，希望在家3分钟打理",
+    "created_at": "2026-11-25T00:00:00Z",
+    "updated_at": "2026-11-25T00:00:00Z"
+  }
+]

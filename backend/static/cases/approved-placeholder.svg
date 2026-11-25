@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" role="img" aria-labelledby="title">
+  <title id="title">案例尚未配图</title>
+  <rect width="360" height="330" rx="24" fill="#f5e8dd"/>
+  <circle cx="180" cy="140" r="62" fill="#dbc5b6"/>
+  <path d="M67 263c11-54 55-79 113-79s102 25 113 79" fill="#dbc5b6"/>
+  <text x="180" y="298" text-anchor="middle" font-size="17" font-family="sans-serif" fill="#59453d">案例尚未配图</text>
+</svg>

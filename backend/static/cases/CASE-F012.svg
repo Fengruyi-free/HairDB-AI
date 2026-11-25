@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" role="img" aria-labelledby="title">
+  <title id="title">心形脸下颌内扣短发结构示意（演示插画）</title>
+  <rect width="360" height="330" rx="24" fill="#f0e5cf"/>
+  <circle cx="180" cy="152" r="116" fill="#fff" opacity=".38"/>
+  <path d="M106 226 Q88 150 120 85 Q139 49 180 53 Q241 63 252 113 Q267 146 255 226 Q219 241 184 218 Q130 235 106 226Z" fill="#43302b"/>
+  <path d="M80 278 Q100 251 153 245 L158 201 H201 L207 245 Q256 253 280 278Z" fill="#b5836c"/>
+  <path d="M120 122 C120 65 170 77 180 88 C190 77 240 65 240 122 Q230 180 180 223 Q130 180 120 122Z" fill="#e6b297"/>
+  <path d="M114 145 Q110 78 161 73 Q200 97 226 79 Q249 97 245 145 Q220 130 204 103 Q154 123 114 145Z" fill="#43302b"/>
+  <path d="M139 150 Q151 143 164 151 M197 151 Q211 143 222 151 M176 167 L171 179 H181 M165 193 Q180 199 195 193" fill="none" stroke="#875b50" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M126 122 Q142 89 172 85 M227 101 Q237 117 237 127" fill="none" stroke="#fff" stroke-width="2" opacity=".2"/>
+  <text x="180" y="309" text-anchor="middle" font-size="14" font-family="sans-serif" fill="#4e423d">演示插画 · 心形脸 · CASE-F012</text>
+</svg>

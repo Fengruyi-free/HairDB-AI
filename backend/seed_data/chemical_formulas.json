@@ -1,0 +1,548 @@
+[
+  {
+    "formula_id": "FORM-001",
+    "brand_code": "WELLA",
+    "title": "免漂摩卡棕",
+    "service_type": "color",
+    "target_color_or_curl": "深咖啡棕",
+    "base_level_min": 3,
+    "base_level_max": 5,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "6/77",
+              "grams": 60
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 18,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-002",
+    "brand_code": "WELLA",
+    "title": "中度白发深咖啡棕",
+    "service_type": "color",
+    "target_color_or_curl": "深咖啡棕",
+    "base_level_min": 4,
+    "base_level_max": 6,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "6/0",
+              "grams": 30
+            },
+            {
+              "code": "6/77",
+              "grams": 30
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 18.8,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-003",
+    "brand_code": "SCHWARZKOPF",
+    "title": "免漂焦糖棕",
+    "service_type": "color",
+    "target_color_or_curl": "深棕金",
+    "base_level_min": 3,
+    "base_level_max": 5,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "6-65",
+              "grams": 60
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 19.6,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-004",
+    "brand_code": "SCHWARZKOPF",
+    "title": "自然棕盖白",
+    "service_type": "color",
+    "target_color_or_curl": "自然中棕",
+    "base_level_min": 5,
+    "base_level_max": 7,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "7-0",
+              "grams": 60
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 20.4,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-005",
+    "brand_code": "LOREAL",
+    "title": "巧克力金棕",
+    "service_type": "color",
+    "target_color_or_curl": "巧克力金棕",
+    "base_level_min": 4,
+    "base_level_max": 6,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "6.35",
+              "grams": 60
+            },
+            {
+              "code": "6%",
+              "grams": 90
+            }
+          ],
+          "wait_minutes": 35,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 21.2,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-006",
+    "brand_code": "LOREAL",
+    "title": "自然深棕盖白",
+    "service_type": "color",
+    "target_color_or_curl": "自然浅棕",
+    "base_level_min": 4,
+    "base_level_max": 6,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "5.0",
+              "grams": 60
+            },
+            {
+              "code": "6%",
+              "grams": 90
+            }
+          ],
+          "wait_minutes": 35,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 22,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-007",
+    "brand_code": "FIOLE",
+    "title": "免漂冷茶棕",
+    "service_type": "color",
+    "target_color_or_curl": "冷茶棕",
+    "base_level_min": 4,
+    "base_level_max": 6,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "6-CB",
+              "grams": 60
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 22.8,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-008",
+    "brand_code": "WENYA",
+    "title": "莓果低明度棕",
+    "service_type": "color",
+    "target_color_or_curl": "莓果棕",
+    "base_level_min": 4,
+    "base_level_max": 6,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "颜色施工区",
+          "mix": [
+            {
+              "code": "7/75",
+              "grams": 60
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 23.6,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-009",
+    "brand_code": "WELLA",
+    "title": "新根旧染深棕分段",
+    "service_type": "color",
+    "target_color_or_curl": "深咖啡棕",
+    "base_level_min": 4,
+    "base_level_max": 7,
+    "is_multi_section": 1,
+    "max_safe_damage_level": 3,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "发中",
+          "mix": [
+            {
+              "code": "6/0",
+              "grams": 30
+            },
+            {
+              "code": "6/77",
+              "grams": 30
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        },
+        {
+          "section": "新根与发尾分别评估",
+          "mix": [],
+          "wait_minutes": null,
+          "tip": "先核对头皮接触、底色及孔隙度；独立选择分区用药，不共用发中材料。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 24.4,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-010",
+    "brand_code": "SCHWARZKOPF",
+    "title": "多段深棕统一",
+    "service_type": "color",
+    "target_color_or_curl": "深棕金",
+    "base_level_min": 4,
+    "base_level_max": 7,
+    "is_multi_section": 1,
+    "max_safe_damage_level": 3,
+    "max_peroxide_vol": 6,
+    "recipe_json": {
+      "peroxide_vol": 6,
+      "steps": [
+        {
+          "section": "发中",
+          "mix": [
+            {
+              "code": "6-0",
+              "grams": 30
+            },
+            {
+              "code": "6-65",
+              "grams": 30
+            },
+            {
+              "code": "6%",
+              "grams": 60
+            }
+          ],
+          "wait_minutes": 30,
+          "tip": "先做发束测试，停留以产品说明与发束反应为准。"
+        },
+        {
+          "section": "新根与发尾分别评估",
+          "mix": [],
+          "wait_minutes": null,
+          "tip": "先核对头皮接触、底色及孔隙度；独立选择分区用药，不共用发中材料。"
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 25.2,
+    "notes": "结构化演示知识条目，未经门店实测；仅供产品核对与发束测试前参考。"
+  },
+  {
+    "formula_id": "FORM-011",
+    "brand_code": "WELLA",
+    "title": "健康原生发大弯热烫",
+    "service_type": "perm",
+    "target_color_or_curl": "大弯",
+    "base_level_min": 2,
+    "base_level_max": 7,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 1,
+    "max_peroxide_vol": 3,
+    "recipe_json": {
+      "variant": "威娜 Creatine+ Curl N",
+      "steps": [
+        {
+          "section": "上卷后评估软化",
+          "mix": [
+            {
+              "role": "烫发液",
+              "code": "Creatine+ Curl N"
+            }
+          ],
+          "wait_minutes_range": [
+            10,
+            15
+          ],
+          "tip": "制造商加热模式参考窗口；以不同区域测试卷决定结束时间。"
+        },
+        {
+          "section": "带卷冲洗",
+          "mix": [],
+          "wait_minutes": 3,
+          "tip": "保持卷杠并充分冲洗。"
+        },
+        {
+          "section": "带卷中和",
+          "mix": [
+            {
+              "role": "即用中和剂",
+              "total_ml": 100,
+              "fraction": "2/3"
+            }
+          ],
+          "wait_minutes": 5
+        },
+        {
+          "section": "拆卷后中和",
+          "mix": [
+            {
+              "role": "即用中和剂",
+              "total_ml": 100,
+              "fraction": "1/3"
+            }
+          ],
+          "wait_minutes": 5
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 26,
+    "notes": "依据制造商教育资料结构化整理，门店实测待补。剂量和热源需核对实物；不把中和液体积擅自换算为克重，不用于自动施工。资料：https://www.wella.com/professional/m/_master/inspiration_gallery/DAWN/LOOKBOOKS-PAGES/Paride/Creatine_SEAL_Technical_Folder.pdf"
+  },
+  {
+    "formula_id": "FORM-012",
+    "brand_code": "WELLA",
+    "title": "轻染发尾 C 弯热烫",
+    "service_type": "perm",
+    "target_color_or_curl": "发尾 C 弯",
+    "base_level_min": 2,
+    "base_level_max": 7,
+    "is_multi_section": 0,
+    "max_safe_damage_level": 2,
+    "max_peroxide_vol": 3,
+    "recipe_json": {
+      "variant": "威娜 Creatine+ Curl C",
+      "steps": [
+        {
+          "section": "上卷后评估软化",
+          "mix": [
+            {
+              "role": "烫发液",
+              "code": "Creatine+ Curl C"
+            }
+          ],
+          "wait_minutes_range": [
+            8,
+            12
+          ],
+          "tip": "制造商加热模式参考窗口；以不同区域测试卷决定结束时间。"
+        },
+        {
+          "section": "带卷冲洗",
+          "mix": [],
+          "wait_minutes": 3,
+          "tip": "保持卷杠并充分冲洗。"
+        },
+        {
+          "section": "带卷中和",
+          "mix": [
+            {
+              "role": "即用中和剂",
+              "total_ml": 100,
+              "fraction": "2/3"
+            }
+          ],
+          "wait_minutes": 5
+        },
+        {
+          "section": "拆卷后中和",
+          "mix": [
+            {
+              "role": "即用中和剂",
+              "total_ml": 100,
+              "fraction": "1/3"
+            }
+          ],
+          "wait_minutes": 5
+        }
+      ]
+    },
+    "safety_ban_tags_json": [
+      "no_black_dye_history",
+      "no_wax_history",
+      "no_double_bleach_hot_perm"
+    ],
+    "estimated_material_cost": 26.8,
+    "notes": "依据制造商教育资料结构化整理，门店实测待补。剂量和热源需核对实物；不把中和液体积擅自换算为克重，不用于自动施工。资料：https://www.wella.com/professional/m/_master/inspiration_gallery/DAWN/LOOKBOOKS-PAGES/Paride/Creatine_SEAL_Technical_Folder.pdf"
+  }
+]
