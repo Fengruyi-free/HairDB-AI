@@ -1,19 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
+  Compass,
   Cpu,
   DatabaseZap,
+  ExternalLink,
   FlaskConical,
   Mic,
   Monitor,
-  Scissors,
   Settings2,
   Smartphone,
   Sparkles,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { getApiBaseUrl, pingHealthWithLatency } from './services/api';
 import type { HealthResponse, LMMeta } from './types/api';
+import type {
+  DiagnosisToFormulaHandoff,
+  FormulaToCaptureHandoff,
+} from './types/handoff';
 import { ConnectionModal } from './components/ConnectionModal';
 import { CopyCommandButton } from './components/CopyCommandButton';
 import { TelemetryDrawer } from './components/TelemetryDrawer';
@@ -67,9 +73,9 @@ const NAV_MODULES: Array<{
   },
   {
     key: 'store',
-    title: '店长供应链遥测',
+    title: '店长赋能与遥测',
     shortTitle: '店长台',
-    subtitle: '6%集采省钱 · 4.2实测台',
+    subtitle: '代理商协同ROI · 4.2实测台',
     roleBadge: '店长端',
     icon: BarChart3,
   },
@@ -80,6 +86,9 @@ export const App: React.FC = () => {
   const [viewportMode, setViewportMode] = useState<'desktop' | 'mobile390'>('desktop');
   const [connectionModalOpen, setConnectionModalOpen] = useState(false);
   const [telemetryDrawerOpen, setTelemetryDrawerOpen] = useState(false);
+  const [demoGuideOpen, setDemoGuideOpen] = useState(true);
+  const [diagnosisDraft, setDiagnosisDraft] = useState<DiagnosisToFormulaHandoff | null>(null);
+  const [formulaDraft, setFormulaDraft] = useState<FormulaToCaptureHandoff | null>(null);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthLatencyMs, setHealthLatencyMs] = useState<number | null>(null);
@@ -135,6 +144,10 @@ export const App: React.FC = () => {
             isMobilePreview={isMobilePreview}
             onRecordTelemetry={(m) => setLatestSessionMeta(m)}
             onOpenConnectionModal={() => setConnectionModalOpen(true)}
+            onForwardToFormula={(draft) => {
+              setDiagnosisDraft(draft);
+              setActiveTab('formula');
+            }}
           />
         );
       case 'formula':
@@ -143,6 +156,11 @@ export const App: React.FC = () => {
             isMobilePreview={isMobilePreview}
             onRecordTelemetry={(m) => setLatestSessionMeta(m)}
             onOpenConnectionModal={() => setConnectionModalOpen(true)}
+            incomingDiagnosisDraft={diagnosisDraft}
+            onForwardToCapture={(draft) => {
+              setFormulaDraft(draft);
+              setActiveTab('capture');
+            }}
           />
         );
       case 'capture':
@@ -151,6 +169,8 @@ export const App: React.FC = () => {
             isMobilePreview={isMobilePreview}
             onRecordTelemetry={(m) => setLatestSessionMeta(m)}
             onOpenConnectionModal={() => setConnectionModalOpen(true)}
+            incomingFormulaDraft={formulaDraft}
+            onNavigateStore={() => setActiveTab('store')}
           />
         );
       case 'factory':
@@ -181,9 +201,11 @@ export const App: React.FC = () => {
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 lg:px-6">
           {/* Brand Identity */}
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#1C1917] text-[#FBBF24] shadow-xs">
-              <Scissors className="h-5 w-5" />
-            </div>
+            <img
+              src="./logo-icon.png"
+              alt="发智通 HairDB-AI"
+              className="h-11 w-11 shrink-0 rounded-2xl border border-[#E6DFD5] object-contain shadow-xs"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-base font-extrabold tracking-tight text-[#1C1917]">
@@ -220,8 +242,8 @@ export const App: React.FC = () => {
                     : '后端已连 · LM Studio待加载'}
                 </span>
                 <CopyCommandButton
-                  command="lms load qwen/qwen3.8-27b"
-                  label="复制 lms load qwen/qwen3.8-27b"
+                  command="lms load qwen4-35b-a3b"
+                  label="复制 lms load qwen4-35b-a3b"
                   compact
                 />
               </div>
@@ -273,6 +295,32 @@ export const App: React.FC = () => {
               </button>
             </div>
 
+            {/* Classroom Demo Guide Toggle & 3D Showcase Jump */}
+            <button
+              type="button"
+              onClick={() => setDemoGuideOpen((p) => !p)}
+              className={`touch-btn inline-flex items-center gap-1.5 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                demoGuideOpen
+                  ? 'border-[#B45309] bg-[#FFFBEB] text-[#92400E]'
+                  : 'border-[#E6DFD5] bg-[#FAF8F5] text-[#57534E] hover:bg-[#F4F1EC]'
+              }`}
+              title="展开或收起课堂答辩 5 步闭环演示导览条"
+            >
+              <Compass className="h-4 w-4 text-[#B45309]" />
+              <span className="hidden sm:inline">答辩导览</span>
+            </button>
+
+            <a
+              href="http://localhost:5175"
+              target="_blank"
+              rel="noreferrer"
+              className="touch-btn hidden items-center gap-1.5 rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-3 text-xs font-bold text-[#1C1917] hover:bg-[#FEF3C7] hover:text-[#92400E] xl:inline-flex"
+              title="打开配套超模环绕上色展示台 (http://localhost:5175)"
+            >
+              <span>超模展示台</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[#B45309]" />
+            </a>
+
             {/* Connection Settings Button */}
             <button
               type="button"
@@ -300,6 +348,61 @@ export const App: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Collapsible 5-Step Classroom Demo Walkthrough Bar */}
+        {demoGuideOpen && !isMobilePreview && (
+          <div className="border-t border-[#ECE5DA] bg-[#FAF6EE]">
+            <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2 lg:px-6">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="mr-1 rounded-md bg-[#1C1917] px-2 py-0.5 font-bold text-[#FDE68A]">
+                  课堂实操 5 步流
+                </span>
+                {[
+                  { key: 'diagnosis' as ModuleKey, num: '1', label: '素颜诊发开单', tip: '出设计单一键传配方' },
+                  { key: 'formula' as ModuleKey, num: '2', label: '红牌熔断与配膏', tip: '试张姐R02拦截+发束显色' },
+                  { key: 'capture' as ModuleKey, num: '3', label: '语音拍碗归档', tip: '存一人一档+7天回访' },
+                  { key: 'factory' as ModuleKey, num: '4', label: '高P照骗拦截厂', tip: '失真≥0.7阻断入库' },
+                  { key: 'store' as ModuleKey, num: '5', label: '代理商与ROI账本', tip: '保留赊账补货+导出CSV' },
+                ].map((step, idx) => {
+                  const isCurrent = activeTab === step.key;
+                  return (
+                    <React.Fragment key={step.key}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(step.key)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 transition-colors cursor-pointer ${
+                          isCurrent
+                            ? 'border-[#B45309] bg-white font-extrabold text-[#92400E] shadow-2xs'
+                            : 'border-transparent text-[#57534E] hover:bg-white/80 hover:text-[#1C1917]'
+                        }`}
+                        title={step.tip}
+                      >
+                        <span
+                          className={`flex h-4 w-4 items-center justify-center rounded-full font-mono text-[10px] font-bold ${
+                            isCurrent ? 'bg-[#B45309] text-white' : 'bg-[#E6DFD5] text-[#57534E]'
+                          }`}
+                        >
+                          {step.num}
+                        </span>
+                        <span>{step.label}</span>
+                      </button>
+                      {idx < 4 && <span className="text-[#C7BBAF]">/</span>}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDemoGuideOpen(false)}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-[#78716C] hover:bg-[#EDE6DA] hover:text-[#1C1917] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>收起</span>
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* ==================== WORKSPACE SHELL ==================== */}
@@ -427,6 +530,12 @@ export const App: React.FC = () => {
                   </div>
                   <div>
                     私域顾客：<strong className="text-[#1C1917]">{health.database.customers_count}</strong>
+                  </div>
+                  <div className="col-span-2 pt-1 border-t border-[#F4F1EC]">
+                    语义向量：
+                    <strong className={health.lm_studio.supports_embedding ? 'text-[#15803D]' : 'text-[#78716C]'}>
+                      {health.lm_studio.embedding_model ? 'Nomic 已就绪' : '18维本地规则回退'}
+                    </strong>
                   </div>
                 </div>
               ) : (

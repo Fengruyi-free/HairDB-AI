@@ -136,3 +136,16 @@ CREATE TABLE IF NOT EXISTS telemetry_logs (
     estimated_local_cost_rmb REAL NOT NULL,      -- 按平台自托管摊销单次费用（元）
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS guardrail_audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    store_id TEXT NOT NULL DEFAULT 'STORE-001',
+    endpoint TEXT NOT NULL,                      -- 如 /api/formula/calculate
+    customer_uid TEXT,                           -- 可选脱敏顾客 ID
+    brand_code TEXT NOT NULL DEFAULT '',
+    service_type TEXT NOT NULL DEFAULT 'color',
+    overall_level TEXT NOT NULL,                 -- YELLOW | RED
+    triggered_rules_json TEXT NOT NULL,          -- 命中的规则 ID 列表 JSON
+    summary_reason TEXT NOT NULL DEFAULT '',     -- 简明拦截原因（脱敏，不含敏感隐私原文）
+    created_at TEXT NOT NULL
+);

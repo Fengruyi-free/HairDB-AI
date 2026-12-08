@@ -1,11 +1,16 @@
 import json
-from math import cos, pi
+from heapq import nsmallest
+from math import cos, isfinite, pi, sqrt
 
 FACE_LABELS = {
     "round": "圆脸", "square_round": "方圆脸", "long": "长脸",
     "diamond": "菱形脸", "oval": "鹅蛋脸", "heart": "心形脸",
 }
 TEXTURE_LABELS = {"fine_soft": "细软", "normal": "中性", "coarse_hard": "粗硬"}
+SERVICE_LABELS = {
+    "cut_only": "纯剪", "perm": "烫发", "color": "免漂单染",
+    "bleach_color": "漂染潮色", "perm_and_color": "烫染结合",
+}
 WEIGHTS = {
     "gender": 1, "age_group": 1, "face_shape": 7, "skull_crown": 4,
     "cheekbone_jaw": 4, "hair_volume": 3, "hair_texture": 5, "natural_curl": 3,
@@ -14,6 +19,55 @@ WEIGHTS = {
     "natural_dry_score": 4, "price_tier": 2, "filter_authenticity": 1,
 }
 ORDINAL = {"damage_level", "daily_care_level", "natural_dry_score"}
+STRUCTURED_BLEND_WEIGHT = 0.75
+SEMANTIC_BLEND_WEIGHT = 0.25
+
+
+def case_embedding_text(case):
+    face = FACE_LABELS.get(case["face_shape"], case["face_shape"])
+    texture = TEXTURE_LABELS.get(case["hair_texture"], case["hair_texture"])
+    service = SERVICE_LABELS.get(case["service_type"], case["service_type"])
+    return (
+        f"{case['title']}。{case['summary']}。"
+        f"适合{face}、{texture}发质、{service}工艺，"
+        f"居家打理难度{case['daily_care_level']}级，自然干还原度{case['natural_dry_score']}分。"
+        f"技术要点：{case['stylist_notes']}"
+    )
+
+
+def parse_embedding(raw):
+    if not raw:
+        return None
+    try:
+        values = json.loads(raw) if isinstance(raw, str) else raw
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(values, list) or not values:
+        return None
+    result = []
+    for item in values:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            return None
+        try:
+            number = float(item)
+        except OverflowError:
+            return None
+        if not isfinite(number):
+            return None
+        result.append(number)
+    return result
+
+
+def cosine_similarity(vec_a, vec_b):
+    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+        return None
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = sqrt(sum(a * a for a in vec_a))
+    norm_b = sqrt(sum(b * b for b in vec_b))
+    denominator = norm_a * norm_b
+    if not denominator or not isfinite(denominator) or not isfinite(dot):
+        return None
+    return max(-1.0, min(1.0, dot / denominator))
 
 
 def hard_filter(connection, *, gender=None, max_daily_care_level=None, price_tier=None,
@@ -55,9 +109,25 @@ def similarity(profile, candidate):
     ) if terms else 0
 
 
-def recommend(rows, profile):
+def recommend(rows, profile, *, query_embedding=None):
+    valid_query = parse_embedding(query_embedding)
+
+    def score(row):
+        structured = similarity(profile, row)
+        if valid_query is not None:
+            row_vec = parse_embedding(row["embedding_json"])
+            cosine = cosine_similarity(valid_query, row_vec)
+            if cosine is not None:
+                semantic = max(0.0, cosine) * 100.0
+                blended = STRUCTURED_BLEND_WEIGHT * structured + SEMANTIC_BLEND_WEIGHT * semantic
+                return row, round(blended, 1), semantic
+        return row, round(structured, 1), 0.0
+
+    top_matches = nsmallest(3, map(score, rows), key=lambda match: (
+        -match[1], -match[0]["natural_dry_score"], match[0]["case_id"],
+    ))
     cards = []
-    for row in rows:
+    for row, match_score, semantic_score in top_matches:
         reasons = []
         if row["face_shape"] == profile.get("face_shape"):
             reasons.append(f"贴合{FACE_LABELS[row['face_shape']]}的轮廓修饰需求")
@@ -66,7 +136,7 @@ def recommend(rows, profile):
         qualifier = "演示标签" if row["source"] == "seed" else "案例标签"
         reasons.extend([f"居家打理难度 {row['daily_care_level']} 级，符合所选上限",
                         f"自然干还原度 {row['natural_dry_score']}/5（{qualifier}）"])
-        cards.append(case_card(row) | {"match_score": round(similarity(profile, row), 1),
-                                      "match_reasons": reasons})
-    return sorted(cards, key=lambda card: (-card["match_score"], -card["natural_dry_score"],
-                                           card["case_id"]))[:3]
+        if semantic_score >= 55.0:
+            reasons.append(f"Nomic 语义向量贴合顾客口语需求（{semantic_score:.0f}%）")
+        cards.append(case_card(row) | {"match_score": match_score, "match_reasons": reasons})
+    return cards

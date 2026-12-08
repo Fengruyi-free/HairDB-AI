@@ -9,7 +9,7 @@ interface CopyCommandButtonProps {
 }
 
 export const CopyCommandButton: React.FC<CopyCommandButtonProps> = ({
-  command = 'lms load qwen/qwen3.8-27b',
+  command = 'lms load qwen4-35b-a3b',
   label,
   compact = false,
   className = '',

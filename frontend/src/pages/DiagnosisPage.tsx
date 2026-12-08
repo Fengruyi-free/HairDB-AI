@@ -6,6 +6,7 @@ import {
   Clock,
   EyeOff,
   FileCheck2,
+  FlaskConical,
   Flame,
   ImagePlus,
   Loader2,
@@ -35,12 +36,14 @@ import type {
   PriceTierFilter,
   PrivacyMode,
 } from '../types/api';
+import type { DiagnosisToFormulaHandoff } from '../types/handoff';
 import { CopyCommandButton } from '../components/CopyCommandButton';
 
 interface DiagnosisPageProps {
   isMobilePreview: boolean;
   onRecordTelemetry: (meta: LMMeta) => void;
   onOpenConnectionModal: () => void;
+  onForwardToFormula?: (draft: DiagnosisToFormulaHandoff) => void;
 }
 
 const WISH_QUICK_TAGS = [
@@ -113,6 +116,7 @@ export const DiagnosisPage: React.FC<DiagnosisPageProps> = ({
   isMobilePreview,
   onRecordTelemetry,
   onOpenConnectionModal,
+  onForwardToFormula,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -673,6 +677,7 @@ export const DiagnosisPage: React.FC<DiagnosisPageProps> = ({
                         打开连接设置 / 一键测速
                       </button>
                     )}
+                    <CopyCommandButton command="lms load qwen4-35b-a3b" compact />
                     <CopyCommandButton command="lms load qwen/qwen3.8-27b" compact />
                   </div>
                 </div>
@@ -718,13 +723,18 @@ export const DiagnosisPage: React.FC<DiagnosisPageProps> = ({
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <CopyCommandButton
+                        command="lms load qwen4-35b-a3b"
+                        label="主力千问4：lms load qwen4-35b-a3b"
+                        compact
+                      />
+                      <CopyCommandButton
                         command="lms load qwen/qwen3.8-27b"
-                        label="复制主力模型：lms load qwen/qwen3.8-27b"
+                        label="备选27B：lms load qwen/qwen3.8-27b"
                         compact
                       />
                       <CopyCommandButton
                         command="lms load qwen/qwen3-vl-4b"
-                        label="复制轻量视觉：lms load qwen/qwen3-vl-4b"
+                        label="轻量视觉：lms load qwen/qwen3-vl-4b"
                         compact
                       />
                     </div>
@@ -948,22 +958,66 @@ export const DiagnosisPage: React.FC<DiagnosisPageProps> = ({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setCustomerConfirmed((prev) => !prev)}
-                    className={`touch-btn inline-flex items-center gap-2 rounded-xl px-5 text-sm font-extrabold cursor-pointer ${
-                      customerConfirmed
-                        ? 'bg-[#15803D] text-white'
-                        : 'bg-[#1C1917] text-white hover:bg-[#292524]'
-                    }`}
-                  >
-                    <UserCheck className="h-4 w-4" />
-                    <span>
-                      {customerConfirmed
-                        ? '✓ 顾客已确认方案与透明报价'
-                        : '请顾客点此确认方案与报价'}
-                    </span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setCustomerConfirmed((prev) => !prev)}
+                      className={`touch-btn inline-flex items-center gap-2 rounded-xl px-5 text-sm font-extrabold cursor-pointer ${
+                        customerConfirmed
+                          ? 'bg-[#15803D] text-white'
+                          : 'bg-[#1C1917] text-white hover:bg-[#292524]'
+                      }`}
+                    >
+                      <UserCheck className="h-4 w-4" />
+                      <span>
+                        {customerConfirmed
+                          ? '✓ 顾客已确认方案与透明报价'
+                          : '请顾客点此确认方案与报价'}
+                      </span>
+                    </button>
+
+                    {onForwardToFormula && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomerConfirmed(true);
+                          const topCase = result.matched_cases[0];
+                          const rawSvc = topCase?.service_type ?? 'color';
+                          const mappedService: DiagnosisToFormulaHandoff['serviceType'] =
+                            rawSvc === 'bleach_color' ||
+                            rawSvc === 'perm' ||
+                            rawSvc === 'perm_and_color'
+                              ? rawSvc
+                              : 'color';
+                          const tone = topCase?.tags_18d?.color_tone;
+                          const targetColorName =
+                            tone === 'red_violet'
+                              ? '复古车厘子酒红'
+                              : tone === 'warm_brown'
+                                ? '焦糖暖茶棕'
+                                : tone === 'fashion_light'
+                                  ? '浅金奶茶棕'
+                                  : '免漂冷茶棕';
+                          const targetLevel = tone === 'fashion_light' ? 7 : 6;
+                          onForwardToFormula({
+                            handoffId: Date.now(),
+                            planTitle: result.design_sheet.recommended_plan_title,
+                            serviceType: mappedService,
+                            targetColorName,
+                            targetLevel,
+                            damageLevel: result.detected_profile.damage_level ?? 2,
+                            priceRangeText: result.design_sheet.transparent_price_range,
+                            customerUid: 'CUST-1004',
+                            extraNotes: `承接面诊单 ${result.diagnosis_id}（居家打理 ≤ ${careLevel} 级）`,
+                          });
+                        }}
+                        className="touch-btn inline-flex items-center gap-2 rounded-xl bg-[#B45309] px-5 text-sm font-extrabold text-white shadow-xs hover:bg-[#92400E] cursor-pointer"
+                      >
+                        <FlaskConical className="h-4 w-4" />
+                        <span>带入染烫精算台配膏</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </>

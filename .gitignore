@@ -8,11 +8,17 @@ venv/
 *.sqlite
 *.sqlite3
 .env
+backend/static/approved/*.jpg
+backend/static/approved/*.jpeg
+backend/static/approved/*.png
 
-# Node / Frontend
+# Node / Frontend / 3D Showcase
 node_modules/
+dist/
 frontend/dist/
+presentation/3d-showcase/dist/
 .vite/
+*.tsbuildinfo
 *.local
 
 # OS / IDE

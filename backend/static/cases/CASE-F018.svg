@@ -1,12 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" role="img" aria-labelledby="title">
-  <title id="title">心形脸空气刘海柔弧长发结构示意（演示插画）</title>
-  <rect width="360" height="330" rx="24" fill="#f0e5cf"/>
-  <circle cx="180" cy="152" r="116" fill="#fff" opacity=".38"/>
-  <path d="M106 273 Q88 150 120 85 Q139 52 180 50 Q241 63 252 113 Q267 146 255 273 Q219 288 184 265 Q130 282 106 273Z" fill="#322825"/>
-  <path d="M80 278 Q100 251 153 245 L158 201 H201 L207 245 Q256 253 280 278Z" fill="#b5836c"/>
-  <path d="M120 122 C120 65 170 77 180 88 C190 77 240 65 240 122 Q230 180 180 223 Q130 180 120 122Z" fill="#e6b297"/>
-  <path d="M114 145 Q110 78 161 73 Q200 97 226 79 Q249 97 245 145 Q220 130 204 103 Q154 123 114 145Z" fill="#322825"/>
-  <path d="M139 150 Q151 143 164 151 M197 151 Q211 143 222 151 M176 167 L171 179 H181 M165 193 Q180 199 195 193" fill="none" stroke="#875b50" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M126 122 Q142 89 172 85 M227 101 Q237 117 237 127" fill="none" stroke="#fff" stroke-width="2" opacity=".2"/>
-  <text x="180" y="309" text-anchor="middle" font-size="14" font-family="sans-serif" fill="#4e423d">演示插画 · 心形脸 · CASE-F018</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" role="img" aria-labelledby="title-CASE-F018">
+  <title id="title-CASE-F018">心形脸·空气刘海柔弧长发（演示）</title>
+  <defs>
+    <linearGradient id="bg-CASE-F018" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF6F0"/>
+      <stop offset="100%" stop-color="#EFE7DC"/>
+    </linearGradient>
+    <linearGradient id="hair-CASE-F018" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D1918"/>
+      <stop offset="52%" stop-color="#3A322F"/>
+      <stop offset="100%" stop-color="#1D1918"/>
+    </linearGradient>
+    <linearGradient id="skin-CASE-F018" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F2D2BC"/>
+      <stop offset="100%" stop-color="#E2B598"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="330" rx="20" fill="url(#bg-CASE-F018)"/>
+  <circle cx="180" cy="148" r="108" fill="#FFFFFF" opacity="0.55"/>
+  <line x1="54" y1="76" x2="306" y2="76" stroke="#D6C9B8" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="54" y1="206" x2="306" y2="206" stroke="#D6C9B8" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="180" y1="34" x2="180" y2="266" stroke="#D6C9B8" stroke-width="1" stroke-dasharray="3 5"/>
+
+  <path d="M84 282 C74 170 102 48 180 48 C258 48 286 170 276 282 C252 292 226 284 210 268 L150 268 C134 284 108 292 84 282 Z" fill="url(#hair-CASE-F018)"/>
+  <path d="M92 284 C108 248 144 238 162 235 L164 196 L196 196 L198 235 C216 238 252 248 268 284 Z" fill="#3D342E"/>
+  <path d="M163 196 L197 196 L195 226 C188 234 172 234 165 226 Z" fill="url(#skin-CASE-F018)"/>
+  <path d="M125 114 C126 82 152 74 180 78 C208 74 234 82 235 114 C232 156 208 196 180 212 C152 196 128 156 125 114 Z" fill="url(#skin-CASE-F018)"/>
+
+  <path d="M145 138 Q156 132 167 138 M193 138 Q204 132 215 138" fill="none" stroke="#5A4238" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="156" cy="146" r="2.6" fill="#2B211D"/>
+  <circle cx="204" cy="146" r="2.6" fill="#2B211D"/>
+  <path d="M180 148 L177 166 Q180 169 184 166" fill="none" stroke="#B68970" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M167 183 Q180 190 193 183" fill="none" stroke="#A66558" stroke-width="2.2" stroke-linecap="round"/>
+
+  <path d="M112 158 C112 88 144 56 182 56 C218 56 248 88 248 148 C226 118 192 94 152 112 C132 122 122 142 112 158 Z" fill="url(#hair-CASE-F018)"/>
+  <path d="M132 82 Q162 64 198 72 M112 162 Q118 196 126 222 M248 162 Q242 196 234 222" fill="none" stroke="#6B5E58" stroke-width="2.2" stroke-linecap="round" opacity="0.52"/>
+
+  <rect x="16" y="282" width="328" height="34" rx="10" fill="#FFFFFF" opacity="0.92"/>
+  <circle cx="34" cy="299" r="6" fill="#3A322F"/>
+  <text x="47" y="304" font-size="12" font-weight="bold" font-family="Microsoft YaHei, sans-serif" fill="#29231E">心形脸 · 质感气垫烫 · 原生自然黑</text>
+  <text x="332" y="303" text-anchor="end" font-size="11" font-family="Consolas, monospace" fill="#7A6D60">CASE-F018 · 还原2/5 · 打理4级</text>
 </svg>

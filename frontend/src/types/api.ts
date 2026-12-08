@@ -75,8 +75,10 @@ export interface HealthLMStudioStatus {
   server_reachable: boolean;
   loaded_models: string[];
   active_model: string | null;
+  embedding_model?: string | null;
   supports_vision: boolean;
   supports_thinking: boolean;
+  supports_embedding?: boolean;
   hint: string | null;
 }
 
@@ -434,10 +436,42 @@ export interface SupplyChainSummary {
   monthly_platform_commission_rmb: number;
 }
 
+export interface ChannelEnablement {
+  business_model: string;
+  partner_agent_name: string;
+  preloaded_brands_count: number;
+  credit_terms_preserved: boolean;
+  store_subscription_tier: string;
+  enablement_note: string;
+}
+
+export interface StoreRoiSummary {
+  prevented_rework_savings_rmb: number;
+  waste_reduction_savings_rmb: number;
+  upcoming_touchup_potential_rmb: number;
+  estimated_monthly_total_value_rmb: number;
+  assumptions_note: string;
+}
+
+export interface GuardrailAuditItem {
+  id: number;
+  endpoint: string;
+  customer_uid: string | null;
+  brand_code: string;
+  service_type: string;
+  overall_level: GuardrailLevel;
+  triggered_rules: string[];
+  summary_reason: string;
+  created_at: string;
+}
+
 export interface StoreDashboardResponse {
   store_metrics: StoreMetrics;
   inventory: InventoryItem[];
   supply_chain_summary: SupplyChainSummary;
+  channel_enablement?: ChannelEnablement;
+  store_roi?: StoreRoiSummary;
+  recent_guardrail_blocks?: GuardrailAuditItem[];
 }
 
 export interface StoreRestockItemInput {
@@ -455,6 +489,9 @@ export interface StoreRestockResponse {
   total_cost_rmb: number;
   saved_vs_agent_rmb: number;
   platform_commission_rmb: number;
+  dispatch_mode?: string;
+  partner_agent_name?: string;
+  credit_terms_preserved?: boolean;
 }
 
 export interface TelemetrySummaryStats {

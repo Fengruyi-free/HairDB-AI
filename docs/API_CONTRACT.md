@@ -54,10 +54,12 @@
   "lm_studio": {
     "base_url": "http://127.0.0.1:1234/v1",
     "server_reachable": true,
-    "loaded_models": ["qwen/qwen3.8-27b"],
+    "loaded_models": ["qwen/qwen3.8-27b", "text-embedding-nomic-embed-text-v1.5"],
     "active_model": "qwen/qwen3.8-27b",
+    "embedding_model": "text-embedding-nomic-embed-text-v1.5",
     "supports_vision": true,
     "supports_thinking": true,
+    "supports_embedding": true,
     "hint": null
   }
 }
@@ -318,10 +320,10 @@ Query 参数：`brand_code`（可选）。返回 Top-5 染膏品牌分组与色�
 
 ---
 
-## 6. 模块五：店长供应链看板 & LM Studio 实时遥测台
+## 6. 模块五：店长经营 ROI / 区域代理商赋能看板 & LM Studio 实时遥测台
 
 ### `GET /api/store/dashboard`
-返回门店数字档案概览、低库存预警、集采省钱测算与平台分润模型数据：
+返回门店数字档案概览、低库存预警、**区域合作代理商数字化赋能信息**、**门店防翻车/防损耗 ROI 算账板**、近期持久化安全拦截记录，同时 100% 向后兼容原有 `supply_chain_summary` 与 `inventory` 字段：
 ```json
 {
   "store_metrics": {
@@ -350,14 +352,42 @@ Query 参数：`brand_code`（可选）。返回 Top-5 染膏品牌分组与色�
     "low_stock_count": 3,
     "monthly_store_savings_rmb": 486.0,
     "monthly_platform_commission_rmb": 195.4
-  }
+  },
+  "channel_enablement": {
+    "business_model": "regional_agent_empowerment",
+    "partner_agent_name": "区域合作美发供应链服务中心（保留原账期与送货）",
+    "preloaded_brands_count": 5,
+    "credit_terms_preserved": true,
+    "store_subscription_tier": "渠道赋能基础免费版（超50档可升 39-99 元/月）",
+    "enablement_note": "赋能而非对抗本地代理商：预置主推品牌精准配方库，一键协同补货保留既有赊账账期与送货服务。"
+  },
+  "store_roi": {
+    "prevented_rework_savings_rmb": 450.0,
+    "waste_reduction_savings_rmb": 512.0,
+    "upcoming_touchup_potential_rmb": 336.0,
+    "estimated_monthly_total_value_rmb": 1298.0,
+    "assumptions_note": "按行业情景参数估算：红牌防翻车避免单次返工 150 元、科学配比减少染膏浪费 15%（对标北美 Vish 模型）、45天补根回访客单 168 元。"
+  },
+  "recent_guardrail_blocks": [
+    {
+      "id": 1,
+      "endpoint": "/api/formula/calculate",
+      "customer_uid": "CUST-1001",
+      "brand_code": "WELLA",
+      "service_type": "color",
+      "overall_level": "RED",
+      "triggered_rules": ["R02", "R07"],
+      "summary_reason": "黑油史高危拦截；高比例白发遮盖预警",
+      "created_at": "2026-12-01T12:00:00Z"
+    }
+  ]
 }
 ```
 
 ### `POST /api/store/restock`
-模拟店长“一键低价集采补货”。
+店长向**绑定区域合作代理商**一键发送智能协同补货单（保留原赊账账期与送货服务，同时向后兼容原有金额测算字段）。
 **Request JSON**: `{"items": [{"item_id": "INV-001", "add_tubes": 10}]}`  
-**Response 200**: `{"ok": true, "order_id": "PO-20261125-001", "total_cost_rmb": 325.0, "saved_vs_agent_rmb": 55.0, "platform_commission_rmb": 19.5}`
+**Response 200**: `{"ok": true, "order_id": "PO-20261201-001", "total_cost_rmb": 325.0, "saved_vs_agent_rmb": 55.0, "platform_commission_rmb": 19.5, "dispatch_mode": "regional_agent_sync", "partner_agent_name": "区域合作美发供应链服务中心（保留原账期与送货）", "credit_terms_preserved": true}`
 
 ### `GET /api/telemetry/summary`
 返回课程报告 4.2 节所需的全部实时遥测汇总与最近 30 条调用流水：

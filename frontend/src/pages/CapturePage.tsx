@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BarChart3,
   CalendarClock,
   Camera,
   Check,
@@ -34,12 +35,15 @@ import type {
   CustomerProfile,
   LMMeta,
 } from '../types/api';
+import type { FormulaToCaptureHandoff } from '../types/handoff';
 import { CopyCommandButton } from '../components/CopyCommandButton';
 
 interface CapturePageProps {
   isMobilePreview: boolean;
   onRecordTelemetry: (meta: LMMeta) => void;
   onOpenConnectionModal: () => void;
+  incomingFormulaDraft?: FormulaToCaptureHandoff | null;
+  onNavigateStore?: () => void;
 }
 
 const VOICE_PRESET_EXAMPLES: Array<{
@@ -84,8 +88,11 @@ export const CapturePage: React.FC<CapturePageProps> = ({
   isMobilePreview,
   onRecordTelemetry,
   onOpenConnectionModal,
+  incomingFormulaDraft,
+  onNavigateStore,
 }) => {
   const [activeSubView, setActiveSubView] = useState<'capture' | 'profiles'>('capture');
+  const lastHandledFormulaIdRef = useRef<number | null>(null);
 
   // Voice & Bowl Photo Capture States
   const [voiceText, setVoiceText] = useState<string>(VOICE_PRESET_EXAMPLES[0].text);
@@ -186,6 +193,22 @@ export const CapturePage: React.FC<CapturePageProps> = ({
       void loadCustomerTimeline(activeProfileUid);
     }
   }, [activeProfileUid, loadCustomerTimeline]);
+
+  useEffect(() => {
+    if (
+      !incomingFormulaDraft ||
+      lastHandledFormulaIdRef.current === incomingFormulaDraft.handoffId
+    ) {
+      return;
+    }
+    lastHandledFormulaIdRef.current = incomingFormulaDraft.handoffId;
+    setActiveSubView('capture');
+    setSelectedCustomerUid(incomingFormulaDraft.customerUid);
+    setCustomerNameInput(incomingFormulaDraft.customerName);
+    setVoiceText(incomingFormulaDraft.synthesizedVoiceText);
+    setParseResult(null);
+    setParseError(null);
+  }, [incomingFormulaDraft]);
 
   const toggleVoiceRecording = () => {
     const SpeechConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -341,6 +364,21 @@ export const CapturePage: React.FC<CapturePageProps> = ({
 
   return (
     <div className="space-y-6">
+      {incomingFormulaDraft && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] px-5 py-3.5 text-xs">
+          <div className="flex items-center gap-2 font-bold text-[#166534]">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
+            <span>
+              已承接精算处方：《{incomingFormulaDraft.planTitle}》 · 顾客{' '}
+              {incomingFormulaDraft.customerName}
+            </span>
+          </div>
+          <span className="font-mono text-[11px] font-semibold text-[#15803D]">
+            口述摘要已自动预填，点击「AI 提取配方并存入一人一档」即刻落库
+          </span>
+        </div>
+      )}
+
       {/* Header + Sub-view Capsule Switcher */}
       <div className="salon-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -787,8 +825,18 @@ export const CapturePage: React.FC<CapturePageProps> = ({
                       className="touch-btn mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#B45309] bg-white px-3 text-xs font-extrabold text-[#92400E] hover:bg-[#FEF3C7] cursor-pointer"
                     >
                       <History className="h-4 w-4" />
-                      <span>查看该顾客时间轴并模拟 7 天评星 →</span>
+                      <span>查看该顾客时间轴并模拟 7 天评星</span>
                     </button>
+                    {onNavigateStore && (
+                      <button
+                        type="button"
+                        onClick={onNavigateStore}
+                        className="touch-btn mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1C1917] px-3 text-xs font-extrabold text-white hover:bg-[#292524] cursor-pointer"
+                      >
+                        <BarChart3 className="h-4 w-4 text-[#FBBF24]" />
+                        <span>查看店长 ROI 与复购看板实时跳字</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

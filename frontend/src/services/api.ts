@@ -117,25 +117,24 @@ export class ApiRequestError extends Error {
 }
 
 async function parseErrorResponse(res: Response): Promise<ApiRequestError> {
-  let payload: Partial<ApiErrorPayload> & { detail?: unknown } = {};
+  const body = await res.text().catch(() => '');
+  let payload: Partial<ApiErrorPayload> = {};
   try {
-    payload = (await res.json()) as Partial<ApiErrorPayload>;
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === 'object') payload = parsed as Partial<ApiErrorPayload>;
   } catch {
-    try {
-      const txt = await res.text();
-      payload = { message: txt || `请求失败 (HTTP ${res.status})` };
-    } catch {
-      payload = { message: `请求失败 (HTTP ${res.status})` };
+    if (res.headers.get('Content-Type')?.toLowerCase().startsWith('text/plain')) {
+      payload.message = body.trim().slice(0, 300);
     }
   }
   const msg =
-    payload.message ||
+    (typeof payload.message === 'string' ? payload.message : '') ||
     (typeof payload.detail === 'string' ? payload.detail : '') ||
     `接口响应异常 (HTTP ${res.status})`;
   return new ApiRequestError({
     message: msg,
     status: res.status,
-    errorCode: payload.error_code || `HTTP_${res.status}`,
+    errorCode: typeof payload.error_code === 'string' ? payload.error_code : `HTTP_${res.status}`,
     detail: payload.detail,
     isOffline: false,
   });
@@ -148,13 +147,12 @@ async function requestJson<T>(
   overrideBaseUrl?: string
 ): Promise<T> {
   const base = overrideBaseUrl ? normalizeBaseUrl(overrideBaseUrl) : getApiBaseUrl();
+  const externalSignal = init.signal;
+  externalSignal?.throwIfAborted();
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-
-  // Chain external signal if provided
-  if (init.signal) {
-    init.signal.addEventListener('abort', () => controller.abort(), { once: true });
-  }
+  const cancel = () => controller.abort(externalSignal?.reason);
+  externalSignal?.addEventListener('abort', cancel, { once: true });
 
   try {
     const res = await fetch(`${base}${path}`, {
@@ -166,6 +164,7 @@ async function requestJson<T>(
     }
     return (await res.json()) as T;
   } catch (err) {
+    externalSignal?.throwIfAborted();
     if (err instanceof ApiRequestError) {
       throw err;
     }
@@ -179,6 +178,7 @@ async function requestJson<T>(
       isOffline: true,
     });
   } finally {
+    externalSignal?.removeEventListener('abort', cancel);
     window.clearTimeout(timer);
   }
 }
@@ -317,7 +317,8 @@ function sanitizeFormulaValidatePayload(
 }
 
 export async function validateFormula(
-  payload: FormulaValidateRequest
+  payload: FormulaValidateRequest,
+  signal?: AbortSignal,
 ): Promise<FormulaValidateResponse> {
   return requestJson<FormulaValidateResponse>(
     '/api/formula/validate',
@@ -325,6 +326,7 @@ export async function validateFormula(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(sanitizeFormulaValidatePayload(payload)),
+      signal,
     },
     8000
   );
@@ -458,6 +460,7 @@ export async function streamFormulaCalculate(
   handlers: FormulaSSEHandlers,
   signal?: AbortSignal
 ): Promise<void> {
+  if (signal?.aborted) return;
   const base = getApiBaseUrl();
   const strictBody: FormulaCalculateRequest = {
     ...sanitizeFormulaValidatePayload(payload),
@@ -476,7 +479,7 @@ export async function streamFormulaCalculate(
       signal,
     });
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
       return;
     }
     throw new ApiRequestError({
@@ -487,6 +490,7 @@ export async function streamFormulaCalculate(
     });
   }
 
+  if (signal?.aborted) return;
   if (!res.ok) {
     throw await parseErrorResponse(res);
   }
@@ -504,6 +508,12 @@ export async function streamFormulaCalculate(
   let buffer = '';
   let currentEvent = 'message';
   let currentDataLines: string[] = [];
+  let receivedDone = false;
+  let reachedEof = false;
+  const streamInterrupted = () => new ApiRequestError({
+    message: '配方精算连接提前断开，请重新发起计算。',
+    errorCode: 'STREAM_INTERRUPTED',
+  });
 
   const dispatchEventBlock = () => {
     if (currentDataLines.length === 0) {
@@ -547,9 +557,14 @@ export async function streamFormulaCalculate(
       case 'error':
         handlers.onError?.(parsed as ApiErrorPayload);
         break;
-      case 'done':
-        handlers.onDone?.(parsed as { ok: boolean });
+      case 'done': {
+        const ok = (parsed as { ok?: unknown } | null)?.ok;
+        if (typeof ok === 'boolean') {
+          receivedDone = true;
+          handlers.onDone?.({ ok });
+        }
         break;
+      }
       default:
         break;
     }
@@ -561,6 +576,7 @@ export async function streamFormulaCalculate(
     buffer = flushRemaining ? '' : lines.pop() ?? '';
 
     for (const line of lines) {
+      if (receivedDone || signal?.aborted) break;
       if (line === '') {
         dispatchEventBlock();
       } else if (line.startsWith(':')) {
@@ -572,15 +588,19 @@ export async function streamFormulaCalculate(
       }
     }
 
-    if (flushRemaining && currentDataLines.length > 0) {
+    if (flushRemaining && !receivedDone && !signal?.aborted && currentDataLines.length > 0) {
       dispatchEventBlock();
     }
   };
 
   try {
-    while (true) {
-      const { value, done } = await reader.read();
+    while (!receivedDone && !signal?.aborted) {
+      const { value, done } = await reader.read().catch(() => {
+        if (signal?.aborted) return { value: undefined, done: true };
+        throw streamInterrupted();
+      });
       if (done) {
+        reachedEof = true;
         const tail = decoder.decode();
         processLines(tail, true);
         break;
@@ -588,7 +608,9 @@ export async function streamFormulaCalculate(
       const text = decoder.decode(value, { stream: true });
       processLines(text, false);
     }
+    if (!receivedDone && !signal?.aborted) throw streamInterrupted();
   } finally {
+    if (!reachedEof) void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 }
@@ -858,74 +880,214 @@ export async function createSampleSalonCanvasFile(
   const ctx = canvas.getContext('2d');
   if (ctx) {
     if (variant === 'raw_salon') {
-      ctx.fillStyle = '#F3EDE4';
+      const bg = ctx.createLinearGradient(0, 0, 0, 560);
+      bg.addColorStop(0, '#F7F3EC');
+      bg.addColorStop(1, '#EAE2D5');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 480, 560);
-      // Hair silhouette
-      ctx.fillStyle = '#3B2B23';
+
+      // Subtle salon mirror & bone-proportion reference lines
+      ctx.strokeStyle = 'rgba(154, 99, 56, 0.24)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(240, 235, 132, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(118, 235, 244, 175);
-      // Natural face contour
-      ctx.fillStyle = '#ECCCB4';
+      ctx.moveTo(60, 148);
+      ctx.lineTo(420, 148);
+      ctx.moveTo(60, 336);
+      ctx.lineTo(420, 336);
+      ctx.moveTo(240, 80);
+      ctx.lineTo(240, 420);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Back hair silhouette (natural 3-level dark espresso collarbone hair)
+      const hairGrad = ctx.createLinearGradient(120, 100, 360, 410);
+      hairGrad.addColorStop(0, '#221C1A');
+      hairGrad.addColorStop(0.5, '#3C302B');
+      hairGrad.addColorStop(1, '#1E1816');
+      ctx.fillStyle = hairGrad;
       ctx.beginPath();
-      ctx.ellipse(240, 250, 82, 98, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Curtain bangs
-      ctx.fillStyle = '#3B2B23';
-      ctx.beginPath();
-      ctx.moveTo(155, 175);
-      ctx.quadraticCurveTo(235, 195, 165, 285);
-      ctx.lineTo(148, 220);
+      ctx.moveTo(116, 404);
+      ctx.bezierCurveTo(100, 260, 126, 114, 240, 114);
+      ctx.bezierCurveTo(354, 114, 380, 260, 364, 404);
+      ctx.bezierCurveTo(324, 420, 286, 412, 268, 396);
+      ctx.lineTo(212, 396);
+      ctx.bezierCurveTo(194, 412, 156, 420, 116, 404);
       ctx.closePath();
       ctx.fill();
+
+      // Shoulders / Salon cape
+      ctx.fillStyle = '#332C28';
       ctx.beginPath();
-      ctx.moveTo(325, 175);
-      ctx.quadraticCurveTo(245, 195, 315, 285);
-      ctx.lineTo(332, 220);
+      ctx.moveTo(92, 464);
+      ctx.quadraticCurveTo(148, 408, 214, 400);
+      ctx.lineTo(266, 400);
+      ctx.quadraticCurveTo(332, 408, 388, 464);
       ctx.closePath();
       ctx.fill();
-      // Label
+
+      // Neck & Square-round natural face contour
+      ctx.fillStyle = '#E5BE9E';
+      ctx.fillRect(216, 344, 48, 62);
+      const skinGrad = ctx.createLinearGradient(0, 150, 0, 360);
+      skinGrad.addColorStop(0, '#F3D4BA');
+      skinGrad.addColorStop(1, '#E3B898');
+      ctx.fillStyle = skinGrad;
+      ctx.beginPath();
+      ctx.moveTo(162, 216);
+      ctx.bezierCurveTo(162, 156, 196, 144, 240, 144);
+      ctx.bezierCurveTo(284, 144, 318, 156, 318, 216);
+      ctx.lineTo(312, 298);
+      ctx.bezierCurveTo(306, 332, 276, 350, 240, 352);
+      ctx.bezierCurveTo(204, 350, 174, 332, 168, 298);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle facial features
+      ctx.strokeStyle = '#5B4338';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(188, 224);
+      ctx.quadraticCurveTo(204, 217, 220, 224);
+      ctx.moveTo(260, 224);
+      ctx.quadraticCurveTo(276, 217, 292, 224);
+      ctx.stroke();
+      ctx.fillStyle = '#2A201C';
+      ctx.beginPath();
+      ctx.arc(204, 236, 3.6, 0, Math.PI * 2);
+      ctx.arc(276, 236, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#A86759';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(222, 304);
+      ctx.quadraticCurveTo(240, 313, 258, 304);
+      ctx.stroke();
+
+      // Curtain eight-bangs framing cheekbones
+      ctx.fillStyle = hairGrad;
+      ctx.beginPath();
+      ctx.moveTo(144, 278);
+      ctx.bezierCurveTo(142, 170, 184, 120, 240, 122);
+      ctx.bezierCurveTo(296, 120, 338, 170, 336, 278);
+      ctx.bezierCurveTo(314, 244, 298, 190, 240, 166);
+      ctx.bezierCurveTo(182, 190, 166, 244, 144, 278);
+      ctx.closePath();
+      ctx.fill();
+
+      // Footer info card
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fillRect(36, 476, 408, 56);
+      ctx.fillStyle = '#15803D';
+      ctx.fillRect(36, 476, 8, 56);
       ctx.fillStyle = '#1C1917';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('门店自然光素颜实拍样本 · 锁骨发', 84, 495);
+      ctx.font = 'bold 17px "Microsoft YaHei", sans-serif';
+      ctx.fillText('门店自然光素颜样张 · 方圆脸细软锁骨发', 58, 502);
+      ctx.fillStyle = '#78716C';
+      ctx.font = '13px "Microsoft YaHei", sans-serif';
+      ctx.fillText('无美颜瘦脸 · 3度原生发底色 · 真实骨相比例可测量', 58, 522);
     } else if (variant === 'heavy_retouch') {
       const grad = ctx.createLinearGradient(0, 0, 480, 560);
-      grad.addColorStop(0, '#FCE7F3');
+      grad.addColorStop(0, '#FFE4F1');
+      grad.addColorStop(0.5, '#F3E8FF');
       grad.addColorStop(1, '#E0E7FF');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 480, 560);
-      ctx.fillStyle = '#6B4E71';
+
+      // Artificial neon beauty halo
+      const halo = ctx.createRadialGradient(240, 238, 40, 240, 238, 185);
+      halo.addColorStop(0, 'rgba(255,255,255,0.95)');
+      halo.addColorStop(1, 'rgba(244,114,182,0.12)');
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(240, 230, 138, 0, Math.PI * 2);
+      ctx.arc(240, 238, 185, 0, Math.PI * 2);
       ctx.fill();
-      // Over-smoothed bright chin-pointed face
-      ctx.fillStyle = '#FFF5F7';
+
+      // Over-saturated purple-pink fantasy hair
+      ctx.fillStyle = '#7E3F8F';
       ctx.beginPath();
-      ctx.moveTo(165, 210);
-      ctx.quadraticCurveTo(240, 140, 315, 210);
-      ctx.quadraticCurveTo(295, 330, 240, 355);
-      ctx.quadraticCurveTo(185, 330, 165, 210);
+      ctx.moveTo(94, 418);
+      ctx.bezierCurveTo(70, 230, 118, 96, 240, 96);
+      ctx.bezierCurveTo(362, 96, 410, 230, 386, 418);
+      ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#9D174D';
-      ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('网图高P十级磨皮瘦脸样本 · 照骗测试', 68, 495);
+
+      // Liquify-warped extreme V-chin face + oversized anime eyes
+      ctx.fillStyle = '#FFF9FB';
+      ctx.beginPath();
+      ctx.moveTo(164, 206);
+      ctx.quadraticCurveTo(240, 138, 316, 206);
+      ctx.quadraticCurveTo(298, 312, 240, 366);
+      ctx.quadraticCurveTo(182, 312, 164, 206);
+      ctx.fill();
+
+      ctx.fillStyle = '#EC4899';
+      ctx.beginPath();
+      ctx.arc(204, 238, 11, 0, Math.PI * 2);
+      ctx.arc(276, 238, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Footer warning card
+      ctx.fillStyle = '#FEF2F2';
+      ctx.fillRect(36, 476, 408, 56);
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(36, 476, 8, 56);
+      ctx.fillStyle = '#991B1B';
+      ctx.font = 'bold 17px "Microsoft YaHei", sans-serif';
+      ctx.fillText('高P网图样张 · 十级磨皮 + 液化锥子脸照骗', 58, 502);
+      ctx.fillStyle = '#B91C1C';
+      ctx.font = '13px "Microsoft YaHei", sans-serif';
+      ctx.fillText('发丝纹理丢失 · 骨相严重失真 (预期失真分 ≥ 0.70 拦截)', 58, 522);
     } else {
-      ctx.fillStyle = '#F5F1EB';
+      ctx.fillStyle = '#EFEAE2';
       ctx.fillRect(0, 0, 480, 560);
-      ctx.fillStyle = '#292524';
-      ctx.beginPath();
-      ctx.arc(240, 260, 125, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#92400E';
-      ctx.beginPath();
-      ctx.arc(240, 260, 96, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(90, 420, 300, 74);
+
+      // Digital salon gram scale body
       ctx.fillStyle = '#1C1917';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText('电子秤：6/77(40g)+0/11(10g)+9%(50g)', 98, 465);
+      ctx.beginPath();
+      ctx.roundRect(72, 96, 336, 366, 28);
+      ctx.fill();
+
+      // Stainless weighing platform & matte black mixing bowl
+      ctx.fillStyle = '#57534E';
+      ctx.beginPath();
+      ctx.arc(240, 246, 122, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#262220';
+      ctx.beginPath();
+      ctx.arc(240, 246, 106, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Swirled Wella 6/77 + 0/11 + 6% cream mixture inside bowl
+      const cream = ctx.createRadialGradient(226, 232, 12, 240, 246, 88);
+      cream.addColorStop(0, '#C69268');
+      cream.addColorStop(0.6, '#8D5834');
+      cream.addColorStop(1, '#58351E');
+      ctx.fillStyle = cream;
+      ctx.beginPath();
+      ctx.arc(240, 246, 86, 0, Math.PI * 2);
+      ctx.fill();
+
+      // LCD readout window on scale
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(128, 386, 224, 52, 10);
+      ctx.fill();
+      ctx.fillStyle = '#4ADE80';
+      ctx.font = 'bold 26px Consolas, monospace';
+      ctx.fillText('100.0 g  TARE', 152, 421);
+
+      // Footer label card
+      ctx.fillStyle = '#FFFDF9';
+      ctx.fillRect(36, 476, 408, 56);
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(36, 476, 8, 56);
+      ctx.fillStyle = '#1C1917';
+      ctx.font = 'bold 16px "Microsoft YaHei", sans-serif';
+      ctx.fillText('调膏台电子秤实拍 · 6/77(40g)+0/11(10g)+6%(50g)', 56, 502);
+      ctx.fillStyle = '#78716C';
+      ctx.font = '13px "Microsoft YaHei", sans-serif';
+      ctx.fillText('零蓝牙硬件依赖 · 随手拍碗留存色号与双氧克重凭据', 56, 522);
     }
   }
 

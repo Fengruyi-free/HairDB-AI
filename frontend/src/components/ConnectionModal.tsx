@@ -232,10 +232,25 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({ open, onClose,
                               : '未连接 LM Studio')}
                         </strong>
                       </span>
+                      <span className="text-[11px] text-[#57534E]">
+                        语义向量：
+                        <strong className={testResult.health.lm_studio.supports_embedding ? 'text-[#15803D]' : 'text-[#78716C]'}>
+                          {testResult.health.lm_studio.embedding_model || '未加载（18维本地回退）'}
+                        </strong>
+                      </span>
                     </div>
                     {!testResult.health.lm_studio.active_model && (
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <CopyCommandButton command="lms load qwen/qwen3.8-27b" compact />
+                        <CopyCommandButton
+                          command="lms load qwen4-35b-a3b"
+                          label="主力千问4：lms load qwen4-35b-a3b"
+                          compact
+                        />
+                        <CopyCommandButton
+                          command="lms load qwen/qwen3.8-27b"
+                          label="备选27B：lms load qwen/qwen3.8-27b"
+                          compact
+                        />
                         <CopyCommandButton
                           command="lms load qwen/qwen3-vl-4b"
                           label="轻量视觉 qwen3-vl-4b"

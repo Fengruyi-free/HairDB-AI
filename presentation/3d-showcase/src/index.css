@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --ground: #f6f2ec;
+  --surface: #fffdf9;
+  --surface-muted: #ede6dc;
+  --ink: #181512;
+  --ink-muted: #5e554b;
+  --accent: #9a6338;
+  --accent-deep: #6b4122;
+  --sage: #2f6b4f;
+  --crimson: #c92a2a;
+  --hairline: #dfd5c7;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--ground);
+  color: var(--ink);
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  background-color: var(--ground);
+}
+
+.font-editorial {
+  font-family: "Georgia", "Songti SC", "SimSun", serif;
+}
+
+.font-mono-num {
+  font-family: "Consolas", "SFMono-Regular", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.editorial-card {
+  background-color: rgba(255, 253, 249, 0.88);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(8px);
+}
+
+.hairline-rule {
+  height: 1px;
+  background-color: var(--hairline);
+}
+
+/* Custom tactile range slider */
+input[type="range"].salon-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: #dfd5c7;
+  outline: none;
+}
+
+input[type="range"].salon-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #181512;
+  border: 2px solid #f6f2ec;
+  box-shadow: 0 2px 6px rgba(24, 21, 18, 0.25);
+  cursor: pointer;
+  transition: transform 0.18s var(--ease-out-expo), background-color 0.18s ease;
+}
+
+input[type="range"].salon-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  background: #9a6338;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

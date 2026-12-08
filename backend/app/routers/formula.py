@@ -5,7 +5,7 @@ from time import perf_counter
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
-from ..database import dumps
+from ..database import dumps, insert, utc_stamp
 from ..guardrails import effective_request, postcheck, precheck
 from ..lm_client import Generation, LOAD_HINT, parse_json_body
 from ..schemas import Brand, FormulaCalculation, FormulaRequest
@@ -150,6 +150,20 @@ async def calculate(request: Request, data: FormulaCalculation):
                     level, violations, steps = postcheck(effective, dictionary, candidate)
                 elif level != "RED":
                     violations = ["未找到满足当前发质与目标的可校验配方，需现场评估。"]
+            if level in {"RED", "YELLOW"}:
+                rule_ids = [rule["rule_id"] for rule in guardrail["triggered_rules"]]
+                reasons = [rule["title"] for rule in guardrail["triggered_rules"]] + list(violations)
+                with db.connection(write=True) as conn:
+                    insert(conn, "guardrail_audit_logs", {
+                        "endpoint": ENDPOINT,
+                        "customer_uid": effective.customer_uid,
+                        "brand_code": effective.brand_code,
+                        "service_type": effective.service_type,
+                        "overall_level": level,
+                        "triggered_rules_json": dumps(rule_ids),
+                        "summary_reason": "；".join(dict.fromkeys(reasons))[:400],
+                        "created_at": utc_stamp(),
+                    })
             if level == "RED":
                 request.app.state.formula_red_blocks += 1
                 text = "安全规则已拦截，配方与工艺已停止下发。"

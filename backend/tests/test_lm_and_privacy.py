@@ -229,7 +229,7 @@ def test_image_formats_rescale_and_exif(fmt):
 
 
 @pytest.mark.parametrize("risk", [.69, .7])
-def test_factory_actual_response_shape_in_mock(tmp_path, risk):
+def test_factory_actual_response_shape_in_mock(tmp_path, monkeypatch, risk):
     lm = LocalLM()
     with use_server(tmp_path, lm) as client:
         tags = client.get("/api/cases").json()["items"][0]["tags_18d"]
@@ -239,8 +239,22 @@ def test_factory_actual_response_shape_in_mock(tmp_path, risk):
             "suggested_stylist_notes": "保留侧区过渡", "tags_18d": tags,
         }
         buffer = BytesIO()
-        Image.new("RGB", (40, 40), "teal").save(buffer, "PNG")
-        result = client.post("/api/factory/analyze-sample", files={"image": ("x.png", buffer.getvalue())}).json()
+        Image.effect_noise((40, 40), 80).save(buffer, "PNG")
+        raw = buffer.getvalue()
+        original = image_url(compress(raw))
+        mosaic = image_url(compress(raw, mosaic=True))
+        real_open = Image.open
+        opened = []
+
+        def count_open(*args, **kwargs):
+            opened.append(True)
+            return real_open(*args, **kwargs)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Image, "open", count_open)
+            result = client.post("/api/factory/analyze-sample", files={"image": ("x.png", raw)}).json()
+        assert len(opened) == 1
+        assert result["preview_image_base64"] == mosaic != original
         assert result["meta"]["lm_mode"] == "live_vlm"
         assert result["retouch_audit"]["verdict"] == ("REJECT_HEAVY_FILTER" if risk >= .7 else "PASS")
         assert result["efficiency_benchmark"]["speedup_factor"] > 0
@@ -249,7 +263,26 @@ def test_factory_actual_response_shape_in_mock(tmp_path, risk):
         diagnosis = client.post("/api/diagnosis/analyze", files={"image": ("x.png", buffer.getvalue())}).json()
         assert diagnosis["meta"]["lm_mode"] == "live_vlm"
         assert diagnosis["detected_profile"]["face_shape"] == tags["face_shape"]
-        assert lm.requests[0]["messages"][-1]["content"][1]["type"] == "image_url"
+        assert lm.requests[0]["messages"][-1]["content"][1] == {
+            "type": "image_url", "image_url": {"url": original},
+        }
+
+
+def test_factory_approval_keeps_existing_image_on_id_collision(tmp_path, monkeypatch):
+    from app.routers import factory
+
+    with use_server(tmp_path, LocalLM(loaded=False)) as client:
+        monkeypatch.setattr(factory, "new_id", lambda prefix: "CASE-existing")
+        existing = tmp_path / "approved" / "CASE-existing.jpg"
+        existing.write_bytes(b"existing case image")
+        tags = client.get("/api/cases").json()["items"][0]["tags_18d"]
+        with pytest.raises(FileExistsError):
+            client.post("/api/factory/approve", json={
+                "title": "复核案例", "summary": "造型", "stylist_notes": "保留自然发流",
+                "tags_18d": tags, "price_min": 100, "price_max": 125,
+                "retouch_risk_score": .2, "preview_image_base64": image_url(compress(make_photo())),
+            })
+        assert existing.read_bytes() == b"existing case image"
 
 
 def test_live_capture_and_preview_only(tmp_path):

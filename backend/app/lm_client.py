@@ -5,9 +5,24 @@ from time import perf_counter
 import httpx
 
 from .database import insert, utc_stamp
+from .vector_engine import parse_embedding
 
-PREFERRED = ("qwen/qwen3.8-27b", "qwen/qwen3-vl-4b")
-LOAD_HINT = "请在 LM Studio 手动加载 qwen/qwen3.8-27b 或 qwen/qwen3-vl-4b（例如 lms load qwen/qwen3.8-27b）。"
+PREFERRED = (
+    "qwen4-35b-a3b",
+    "qwen/qwen4-35b-a3b",
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3-vl-4b",
+)
+REASONING_EXTENDED = frozenset({
+    "qwen4-35b-a3b",
+    "qwen/qwen4-35b-a3b",
+    "qwen/qwen3.8-27b",
+})
+PREFERRED_EMBEDDING = ("text-embedding-nomic-embed-text-v1.5",)
+LOAD_HINT = (
+    "请在 LM Studio 手动加载 qwen4-35b-a3b、qwen/qwen3.8-27b 或 qwen/qwen3-vl-4b"
+    "（例如 lms load qwen4-35b-a3b）。"
+)
 NO_METRICS = "服务未提供完整 token 用量，缺失计数和速率以 0 表示。"
 
 
@@ -33,20 +48,40 @@ def capability(item, name):
 
 
 def model_from(item, model_id, key):
-    registered = next((value for value in PREFERRED
-                       if key == value or key.startswith(value + "@") or key.startswith(value + "-")), None)
+    normalized_key = key.lower()
+    registered = next(
+        (
+            value
+            for value in PREFERRED
+            if normalized_key == value
+            or normalized_key.startswith(value + "@")
+            or normalized_key.startswith(value + "-")
+            or normalized_key.endswith("/" + value)
+        ),
+        None,
+    )
     capabilities = item.get("capabilities")
     reasoning = capabilities.get("reasoning") if isinstance(capabilities, dict) else None
     if isinstance(reasoning, dict):
         options = reasoning.get("allowed_options") or ()
-    elif registered == PREFERRED[0]:
-        options = ("off", "low", "medium", "xhigh", "on")
+    elif registered in REASONING_EXTENDED:
+        options = ("off", "low", "medium", "high", "xhigh", "on")
     elif reasoning is True or capability(item, "thinking"):
         options = ("off", "on")
     else:
         options = ()
-    return Model(model_id, key, bool(registered or item.get("type") == "vlm" or capability(item, "vision")),
-                 tuple(value for value in options if isinstance(value, str)))
+    is_vision = bool(
+        registered
+        or item.get("type") == "vlm"
+        or capability(item, "vision")
+        or "-vl" in normalized_key
+    )
+    return Model(
+        model_id,
+        key,
+        is_vision,
+        tuple(value for value in options if isinstance(value, str)),
+    )
 
 
 class ThinkSplitter:
@@ -122,51 +157,128 @@ class LMClient:
         except (httpx.HTTPError, ValueError, AttributeError):
             return False, None
 
-    async def discover(self):
+    async def _discover_all(self):
         reachable, compat = await self.read_models(self.base + "/models", "data")
         native_ok, native = await self.read_models(self.native_base + "/api/v1/models", "models")
         loaded = []
+        embedding_loaded = []
         if native is not None and all(isinstance(item.get("loaded_instances"), list) for item in native):
             for item in native:
                 key = item.get("key")
                 if not isinstance(key, str):
                     continue
+                item_type = item.get("type")
                 for instance in item["loaded_instances"]:
                     if not isinstance(instance, dict) or not isinstance(instance.get("id"), str):
                         continue
-                    loaded.append((instance["id"], None if item.get("type") in {"embedding", "decision"}
-                                   else model_from(item, instance["id"], key)))
+                    identifier = instance["id"]
+                    if item_type in {"embedding", "embeddings"}:
+                        loaded.append((identifier, None))
+                        embedding_loaded.append((identifier, key))
+                    else:
+                        loaded.append((identifier, None if item_type == "decision"
+                                       else model_from(item, identifier, key)))
         else:
             legacy_ok, legacy = await self.read_models(self.native_base + "/api/v0/models", "data")
             native_ok |= legacy_ok
             for item in legacy or []:
                 identifier = item.get("id")
+                item_type = item.get("type")
                 if item.get("state") == "loaded" and isinstance(identifier, str):
-                    loaded.append((identifier, None if item.get("type") in {"embedding", "embeddings", "decision"}
-                                   else model_from(item, identifier, identifier)))
+                    if item_type in {"embedding", "embeddings"}:
+                        loaded.append((identifier, None))
+                        embedding_loaded.append((identifier, identifier))
+                    else:
+                        loaded.append((identifier, None if item_type == "decision"
+                                       else model_from(item, identifier, identifier)))
         if compat is None:
-            return reachable or native_ok, loaded, []
+            return reachable or native_ok, loaded, [], []
         advertised = {item["id"] for item in compat if isinstance(item.get("id"), str)}
         chat_models = [model for identifier, model in loaded if model and identifier in advertised]
-        return reachable or native_ok, loaded, chat_models
+        embedding_models = [(identifier, key) for identifier, key in embedding_loaded if identifier in advertised]
+        return reachable or native_ok, loaded, chat_models, embedding_models
+
+    async def discover(self):
+        reachable, loaded, chat_models, _ = await self._discover_all()
+        return reachable, loaded, chat_models
 
     def select(self, models, *, vision=False):
         models = [model for model in models if not vision or model.vision]
-        choices = (self.settings.lm_model,) if self.settings.lm_model else PREFERRED
-        for key in choices:
+        if self.settings.lm_model:
+            target = self.settings.lm_model.lower()
             for model in models:
-                if model.id == key or model.key == key or model.key.startswith(key + "@"):
+                mid = model.id.lower()
+                mkey = model.key.lower()
+                if mid == target or mkey == target or mkey.startswith(target + "@"):
                     return model
-        return None
+            return None
+        for key in PREFERRED:
+            for model in models:
+                mid = model.id.lower()
+                mkey = model.key.lower()
+                if (
+                    mid == key
+                    or mkey == key
+                    or mkey.startswith(key + "@")
+                    or mkey.startswith(key + "-")
+                    or mkey.endswith("/" + key)
+                ):
+                    return model
+        return models[0] if models else None
+
+    def select_embedding(self, embedding_models):
+        for preferred in PREFERRED_EMBEDDING:
+            for identifier, key in embedding_models:
+                if identifier == preferred or key == preferred or key.startswith(preferred + "@"):
+                    return identifier
+        return embedding_models[0][0] if embedding_models else None
+
+    async def embed(self, texts):
+        cleaned = [str(text).strip() for text in texts if str(text).strip()]
+        if not cleaned:
+            return None
+        _, _, _, embedding_models = await self._discover_all()
+        model_id = self.select_embedding(embedding_models)
+        if not model_id:
+            return None
+        try:
+            response = await self.client.post(
+                self.base + "/embeddings",
+                json={"model": model_id, "input": cleaned},
+                timeout=15,
+            )
+            response.raise_for_status()
+            data = response.json().get("data")
+            if (not isinstance(data, list) or len(data) != len(cleaned)
+                    or not all(isinstance(item, dict) for item in data)):
+                return None
+            if any("index" in item for item in data):
+                indices = [item.get("index") for item in data]
+                if any(type(index) is not int for index in indices) or set(indices) != set(range(len(cleaned))):
+                    return None
+                data.sort(key=lambda item: item["index"])
+            vectors = []
+            for item in data:
+                raw = item.get("embedding")
+                vector = parse_embedding(raw) if isinstance(raw, list) else None
+                if vector is None or (vectors and len(vector) != len(vectors[0])):
+                    return None
+                vectors.append(vector)
+            return vectors
+        except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+            return None
 
     async def health(self):
-        reachable, loaded, candidates = await self.discover()
+        reachable, loaded, candidates, embedding_models = await self._discover_all()
         model = self.select(candidates)
+        embedding_id = self.select_embedding(embedding_models)
         return {"base_url": self.base, "server_reachable": reachable,
                 "loaded_models": list(dict.fromkeys(identifier for identifier, _ in loaded)),
                 "active_model": model.id if model else None,
+                "embedding_model": embedding_id,
                 "supports_vision": bool(model and model.vision),
                 "supports_thinking": bool(model and model.thinking),
+                "supports_embedding": bool(embedding_id),
                 "hint": None if model else self.unavailable(reachable)}
 
     def unavailable(self, reachable, vision=False):
@@ -309,7 +421,34 @@ class LMClient:
 def parse_json_body(text):
     text = text.strip()
     if text.startswith("```json") and text.endswith("```"):
-        return text[7:-3].strip()
-    if text.startswith("```") and text.endswith("```"):
-        return text[3:-3].strip()
+        text = text[7:-3].strip()
+    elif text.startswith("```") and text.endswith("```"):
+        text = text[3:-3].strip()
+    if text.startswith("{") or text.startswith("["):
+        return text
+    # Extract the first balanced JSON object when a model wraps JSON with prose or markdown fences.
+    start = text.find("{")
+    if start == -1:
+        return text
+    depth = 0
+    in_string = False
+    escaped = False
+    for idx in range(start, len(text)):
+        ch = text[idx]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:idx + 1]
     return text

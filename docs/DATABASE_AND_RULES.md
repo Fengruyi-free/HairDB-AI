@@ -202,6 +202,28 @@ CREATE TABLE IF NOT EXISTS telemetry_logs (
 );
 ```
 
+### 8. `guardrail_audit_logs` — 化学安全红/黄牌拦截持久化审计表
+
+```sql
+CREATE TABLE IF NOT EXISTS guardrail_audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    store_id TEXT NOT NULL DEFAULT 'STORE-001',
+    endpoint TEXT NOT NULL,                      -- 如 /api/formula/calculate
+    customer_uid TEXT,                           -- 可选脱敏顾客 ID
+    brand_code TEXT NOT NULL DEFAULT '',
+    service_type TEXT NOT NULL DEFAULT 'color',
+    overall_level TEXT NOT NULL,                 -- YELLOW | RED
+    triggered_rules_json TEXT NOT NULL,          -- 命中的规则 ID 列表 JSON
+    summary_reason TEXT NOT NULL DEFAULT '',     -- 简明拦截原因（脱敏，不含敏感隐私原文）
+    created_at TEXT NOT NULL
+);
+```
+
+> **混合检索融合规范（`vector_engine.py`）**：
+> - 先由 SQLite 对 `is_approved = 1`、`filter_authenticity != 'heavy_filter_rejected'` 及性别、预算、居家打理难度上限执行硬过滤；
+> - 当本地 LM Studio 加载 `text-embedding-nomic-embed-text-v1.5` 且候选案例存在 `embedding_json`、用户输入口语需求 `customer_wish` 时，采用 **75% 18 维结构化加权相似度 + 25% Nomic 语义余弦相似度** 融合排序；
+> - 当向量模型未加载或候选尚无向量时，自动无缝回退为 **100% 18 维结构化加权排序**，确保零依赖降级可用。
+
 ---
 
 ## 三、化学安全硬护栏规则表（`guardrails.py` 确定性执行，绝对不依赖大模型自觉）

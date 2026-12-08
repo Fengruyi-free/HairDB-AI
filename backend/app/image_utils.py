@@ -1,5 +1,6 @@
 import base64
 import binascii
+from contextlib import contextmanager
 from io import BytesIO
 from urllib.parse import parse_qsl
 
@@ -12,9 +13,11 @@ from starlette.concurrency import run_in_threadpool
 
 from .errors import APIError
 
-MAX_IMAGE = 10 * 1024 * 1024
+MAX_IMAGE = 30 * 1024 * 1024
 MAX_FORM = MAX_IMAGE + 64 * 1024
 MAX_FIELD = 16 * 1024
+MAX_PIXELS = 120_000_000
+Image.MAX_IMAGE_PIXELS = MAX_PIXELS
 
 
 def invalid_form():
@@ -22,7 +25,7 @@ def invalid_form():
 
 
 def too_large():
-    return APIError(413, "UPLOAD_TOO_LARGE", "图片限 10 MB，请压缩后重试。")
+    return APIError(413, "UPLOAD_TOO_LARGE", "图片限 30 MB 且不超过 1.2 亿像素，请压缩后重试。")
 
 
 class InMemoryForm:
@@ -144,25 +147,34 @@ def openapi_multipart(model, file_name, required=False):
     return {"requestBody": {"required": required, "content": {"multipart/form-data": {"schema": schema}}}}
 
 
-def compress(image_bytes, mosaic=False):
+def _encode_jpeg(image, mosaic):
+    if mosaic:
+        image = image.copy()
+        w, h = image.size
+        box = (int(w * .24), int(h * .22), max(1, int(w * .76)), max(1, int(h * .78)))
+        region = image.crop(box)
+        pixels = region.resize((min(5, region.width), min(6, region.height)), Image.Resampling.BOX)
+        image.paste(pixels.resize(region.size, Image.Resampling.NEAREST), box)
+    output = BytesIO()
+    # Keep metadata from the upload out of both transient previews and stored derivatives.
+    image.save(output, format="JPEG", quality=82)
+    return output.getvalue()
+
+
+def compress_variants(image_bytes, *mosaic_modes):
     try:
-        with Image.open(BytesIO(image_bytes), formats=["JPEG", "PNG", "WEBP"]) as source:
-            if source.width * source.height > 24_000_000:
+        with Image.open(BytesIO(image_bytes), formats=["JPEG", "PNG", "WEBP", "BMP"]) as source:
+            if source.width * source.height > MAX_PIXELS:
                 raise too_large()
             image = ImageOps.exif_transpose(source).convert("RGB")
             image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
-        if mosaic:
-            w, h = image.size
-            box = (int(w * .24), int(h * .22), max(1, int(w * .76)), max(1, int(h * .78)))
-            region = image.crop(box)
-            pixels = region.resize((min(5, region.width), min(6, region.height)), Image.Resampling.BOX)
-            image.paste(pixels.resize(region.size, Image.Resampling.NEAREST), box)
-        output = BytesIO()
-        # Keep metadata from the upload out of both transient previews and stored derivatives.
-        image.save(output, format="JPEG", quality=82)
-        return output.getvalue()
+        return tuple(_encode_jpeg(image, mosaic) for mosaic in mosaic_modes)
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise APIError(422, "INVALID_IMAGE", "图片无法读取，请上传有效的 JPG、PNG 或 WEBP。") from None
+
+
+def compress(image_bytes, mosaic=False):
+    return compress_variants(image_bytes, mosaic)[0]
 
 
 async def prepare_image(raw, mosaic=False):
@@ -186,3 +198,21 @@ def decode_preview(url):
     if len(raw) > MAX_IMAGE:
         raise too_large()
     return compress(raw, mosaic=True)
+
+
+@contextmanager
+def save_approved_image(path, image):
+    """Remove a newly created case image if its database transaction fails."""
+    if path is None:
+        yield
+        return
+    created = False
+    try:
+        with path.open("xb") as output:
+            created = True
+            output.write(image)
+        yield
+    except BaseException:
+        if created:
+            path.unlink(missing_ok=True)
+        raise

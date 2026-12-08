@@ -66,11 +66,15 @@ async def analyze(request: Request):
         profile["service_type"] = "cut_only"
     elif any(word in form.customer_wish for word in ("不想漂", "不漂", "免漂")):
         allowed = ("cut_only", "perm", "color", "perm_and_color")
+    query_embedding = None
+    if form.customer_wish.strip():
+        vectors = await lm.embed([form.customer_wish.strip()])
+        query_embedding = vectors[0] if vectors else None
     with request.app.state.db.connection() as conn:
         matches = recommend(hard_filter(
             conn, gender=form.gender, max_daily_care_level=form.max_daily_care_level,
             price_tier=form.price_tier, allowed_services=allowed,
-        ), profile)
+        ), profile, query_embedding=query_embedding)
     top = matches[0] if matches else None
     face = profile.get("face_shape")
     summary = "使用视觉模型建议标签匹配，实际发质与化学史需到店核对。" if model_profile else (

@@ -48,6 +48,7 @@ hairdb-ai/
 │   ├── ARCHITECTURE.md           # 本文档
 │   ├── DATABASE_AND_RULES.md     # 表结构 DDL、18维标签体系、Top5染膏字典、R01-R08安全护栏
 │   ├── API_CONTRACT.md           # 前后端 REST + SSE 接口契约
+│   ├── MARKET_RESEARCH_AND_STRATEGY.md # 国内外标杆调研、失败复盘与国内下沉渠道赋能方案
 │   └── tasks/                    # 分工任务单
 ├── backend/                      # [后端与 AI 工程师负责]
 │   ├── requirements.txt
@@ -97,9 +98,11 @@ hairdb-ai/
 │   │       ├── FactoryPage.tsx   # 4. AI 反哺建库清洗工厂（照骗鉴定+18维打标）
 │   │       └── StoreTelemetryPage.tsx # 5. 店长供应链看板 & LM Studio 实时遥测台
 │   └── public/
-└── scripts/                      # 启动脚本与压测导出脚本（后端/架构师补齐）
+└── scripts/                      # 启动脚本、批量建库与 LM Studio 真机压测脚本
     ├── start-backend.ps1
-    └── start-frontend.ps1
+    ├── start-frontend.ps1
+    ├── batch_factory_ingest.py   # 批量 AI 去照骗清洗、18维打标、20%抽检导出与 Nomic 向量回填
+    └── benchmark_lmstudio.py     # LM Studio 真机实测压测与报告 4.2 节 Markdown 报表生成
 ```
 
 ---

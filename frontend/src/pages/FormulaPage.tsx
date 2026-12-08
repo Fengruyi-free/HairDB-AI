@@ -6,8 +6,10 @@ import {
   CheckCircle2,
   Coins,
   Clock,
+  ExternalLink,
   FlaskConical,
   Loader2,
+  Mic,
   ShieldAlert,
   Sparkles,
   WifiOff,
@@ -32,6 +34,10 @@ import type {
   FormulaValidateResponse,
   LMMeta,
 } from '../types/api';
+import type {
+  DiagnosisToFormulaHandoff,
+  FormulaToCaptureHandoff,
+} from '../types/handoff';
 import { CopyCommandButton } from '../components/CopyCommandButton';
 import { GuardrailAlertCard } from '../components/GuardrailAlertCard';
 import { ThinkingStreamPanel } from '../components/ThinkingStreamPanel';
@@ -40,19 +46,51 @@ interface FormulaPageProps {
   isMobilePreview: boolean;
   onRecordTelemetry: (meta: LMMeta) => void;
   onOpenConnectionModal: () => void;
+  incomingDiagnosisDraft?: DiagnosisToFormulaHandoff | null;
+  onForwardToCapture?: (draft: FormulaToCaptureHandoff) => void;
+}
+
+function resolveBaseSwatchHex(level: number): string {
+  if (level <= 3) return '#1B1615';
+  if (level <= 5) return '#3B281E';
+  if (level <= 7) return '#6F4E35';
+  return '#9E7752';
+}
+
+function resolveTargetSwatchPalette(colorName: string, level: number): {
+  primary: string;
+  highlight: string;
+  label: string;
+} {
+  const text = colorName.toLowerCase();
+  if (text.includes('红') || text.includes('莓') || text.includes('紫') || text.includes('46')) {
+    return { primary: '#6E1E2E', highlight: '#A8384D', label: '复古车厘子酒红调' };
+  }
+  if (text.includes('青') || text.includes('灰') || text.includes('蓝') || text.includes('11')) {
+    return { primary: '#494642', highlight: '#7D7870', label: '冷调青木亚麻灰' };
+  }
+  if (text.includes('焦糖') || text.includes('暖') || text.includes('金') || text.includes('65')) {
+    return { primary: '#7A4B2A', highlight: '#B57A4C', label: '焦糖暖茶光泽调' };
+  }
+  if (level >= 7) {
+    return { primary: '#7D5B3E', highlight: '#B68E68', label: '通透浅茶棕调' };
+  }
+  return { primary: '#5A3E2B', highlight: '#936A4B', label: '威娜冷茶棕质感调' };
 }
 
 export const FormulaPage: React.FC<FormulaPageProps> = ({
   isMobilePreview,
   onRecordTelemetry,
   onOpenConnectionModal,
+  incomingDiagnosisDraft,
+  onForwardToCapture,
 }) => {
   const [customers, setCustomers] = useState<CustomerProfile[]>([]);
   const [customersOffline, setCustomersOffline] = useState(false);
   const [brandGroups, setBrandGroups] = useState<DyeBrandGroup[]>([]);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('CUST-1001');
-  const [form, setForm] = useState<FormulaValidateRequest>({
+  const [form, setFormState] = useState<FormulaValidateRequest>({
     customer_uid: 'CUST-1001',
     brand_code: 'WELLA',
     service_type: 'color',
@@ -83,6 +121,25 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
   const [calcError, setCalcError] = useState<{ message: string; isOffline: boolean } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const lastHandledDraftIdRef = useRef<number | null>(null);
+
+  const clearCalculation = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setIsStreaming(false);
+    setThinkingText('');
+    setContentStreamText('');
+    setCalcResult(null);
+    setCalcTelemetry(null);
+    setCalcError(null);
+  }, []);
+
+  const setForm = useCallback((update: React.SetStateAction<FormulaValidateRequest>) => {
+    clearCalculation();
+    setValidation(null);
+    setValidating(true);
+    setFormState(update);
+  }, [clearCalculation]);
 
   // Load customers & Top-5 brand dye dictionary
   useEffect(() => {
@@ -113,9 +170,38 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
     };
   }, []);
 
+  // Apply incoming handoff draft from DiagnosisPage
+  useEffect(() => {
+    if (
+      !incomingDiagnosisDraft ||
+      lastHandledDraftIdRef.current === incomingDiagnosisDraft.handoffId
+    ) {
+      return;
+    }
+    lastHandledDraftIdRef.current = incomingDiagnosisDraft.handoffId;
+    setSelectedCustomerId(incomingDiagnosisDraft.customerUid);
+    setExtraNotes(incomingDiagnosisDraft.extraNotes);
+    setForm((prev) => ({
+      ...prev,
+      customer_uid: customersOffline ? undefined : incomingDiagnosisDraft.customerUid,
+      service_type: incomingDiagnosisDraft.serviceType,
+      current_base_level: 3,
+      target_level: incomingDiagnosisDraft.targetLevel,
+      target_color_name: incomingDiagnosisDraft.targetColorName,
+      is_multi_section: false,
+      damage_level: Math.min(5, Math.max(1, incomingDiagnosisDraft.damageLevel)),
+      grey_hair_ratio: 0,
+      has_black_dye_history: false,
+      has_wax_history: false,
+      bleach_count_last_year: 0,
+      allergy_history: '',
+      requested_peroxide_vol: incomingDiagnosisDraft.damageLevel >= 4 ? 3 : 6,
+    }));
+  }, [incomingDiagnosisDraft, customersOffline, setForm]);
+
   // Debounced deterministic guardrail pre-check on every critical field change
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setValidating(true);
       try {
@@ -124,25 +210,23 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
           ...form,
           customer_uid: form.customer_uid || undefined,
         };
-        const res = await validateFormula(payload);
-        if (!cancelled) {
+        const res = await validateFormula(payload, controller.signal);
+        if (!controller.signal.aborted) {
           setValidation(res);
           setIsOfflineValidation(false);
         }
-      } catch (err) {
-        if (!cancelled) {
-          // If customer_uid 404 or offline, run deterministic R01-R08 mirror so safety alert never blanks
-          const isOffline = err instanceof ApiRequestError ? err.isOffline : true;
+      } catch {
+        if (!controller.signal.aborted) {
           setValidation(computeOfflineGuardrailPreview(form));
-          setIsOfflineValidation(isOffline);
+          setIsOfflineValidation(true);
         }
       } finally {
-        if (!cancelled) setValidating(false);
+        if (!controller.signal.aborted) setValidating(false);
       }
     }, 220);
 
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearTimeout(timer);
     };
   }, [form]);
@@ -155,10 +239,6 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
       if (!profile) return;
 
       setSelectedCustomerId(uid);
-      setCalcResult(null);
-      setThinkingText('');
-      setContentStreamText('');
-      setCalcError(null);
 
       const overrides = fallbackPreset?.presetFormulaOverrides;
       setForm((prev) => ({
@@ -178,20 +258,16 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
         allergy_history: profile.allergy_history ?? '',
       }));
     },
-    [customers, customersOffline]
+    [customers, customersOffline, setForm]
   );
 
   const handleCalculateSSE = async () => {
-    abortRef.current?.abort();
+    clearCalculation();
     const controller = new AbortController();
     abortRef.current = controller;
+    let pendingResult: FormulaCalculateResultPayload | null = null;
 
     setIsStreaming(true);
-    setThinkingText('');
-    setContentStreamText('');
-    setCalcResult(null);
-    setCalcTelemetry(null);
-    setCalcError(null);
 
     try {
       await streamFormulaCalculate(
@@ -213,25 +289,33 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
             setContentStreamText((prev) => prev + delta);
           },
           onResult: (res) => {
-            setCalcResult(res);
+            pendingResult = res;
           },
           onTelemetry: (meta) => {
             setCalcTelemetry(meta);
             onRecordTelemetry(meta);
           },
           onError: (errPayload) => {
+            setCalcResult(null);
             setCalcError({
               message: `${errPayload.error_code}: ${errPayload.message}`,
               isOffline: false,
             });
           },
-          onDone: () => {
-            setIsStreaming(false);
+          onDone: ({ ok }) => {
+            if (ok) {
+              setCalcResult(pendingResult);
+            } else {
+              setCalcResult(null);
+              setCalcError((error) => error ?? { message: '配方精算未完成，请重试。', isOffline: false });
+            }
           },
         },
         controller.signal
       );
     } catch (err) {
+      if (controller.signal.aborted) return;
+      setCalcResult(null);
       if (err instanceof ApiRequestError) {
         setCalcError({ message: err.message, isOffline: err.isOffline });
       } else {
@@ -241,7 +325,10 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
         });
       }
     } finally {
-      setIsStreaming(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setIsStreaming(false);
+      }
     }
   };
 
@@ -252,9 +339,27 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
       .slice(0, 8) ?? [];
 
   const isRedBlocked = validation?.overall_level === 'RED';
+  const baseSwatchHex = resolveBaseSwatchHex(form.current_base_level);
+  const targetSwatch = resolveTargetSwatchPalette(form.target_color_name, form.target_level);
+  const liftDegrees = Math.max(0, form.target_level - form.current_base_level);
 
   return (
     <div className="space-y-6">
+      {incomingDiagnosisDraft && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] px-5 py-3.5 text-xs">
+          <div className="flex items-center gap-2 font-bold text-[#166534]">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15803D]" />
+            <span>
+              已承接面诊电子设计单：《{incomingDiagnosisDraft.planTitle}》 · 透明报价{' '}
+              {incomingDiagnosisDraft.priceRangeText} · 自动切入绿牌安全参数
+            </span>
+          </div>
+          <span className="font-mono text-[11px] font-semibold text-[#15803D]">
+            可直接点击下方「深度思考精算配方」生成克重施工单
+          </span>
+        </div>
+      )}
+
       {/* Top Banner + 1-Click High Risk Customer Presets */}
       <div className="salon-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -669,7 +774,10 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setEnableThinking((prev) => !prev)}
+                onClick={() => {
+                  clearCalculation();
+                  setEnableThinking((prev) => !prev);
+                }}
                 className={`touch-btn inline-flex items-center gap-2 rounded-xl border px-3.5 text-xs font-bold cursor-pointer ${
                   enableThinking
                     ? 'border-[#B45309] bg-[#FFFBEB] text-[#92400E]'
@@ -683,7 +791,10 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
               <input
                 type="text"
                 value={extraNotes}
-                onChange={(e) => setExtraNotes(e.target.value)}
+                onChange={(e) => {
+                  clearCalculation();
+                  setExtraNotes(e.target.value);
+                }}
                 placeholder="附加备注（选填，如：顾客赶时间/发尾偏干）"
                 className="min-h-[48px] flex-1 rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] px-3.5 text-xs text-[#1C1917] focus:border-[#B45309] focus:bg-white focus:outline-none"
               />
@@ -727,8 +838,102 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
           </div>
         </div>
 
-        {/* Right: Collapsible <think> Stream + Segmented Formula Plan Cards */}
+        {/* Right: Live Hair-Strand Dye Preview + Collapsible <think> Stream + Segmented Formula Plan Cards */}
         <div className={isMobilePreview ? 'space-y-5' : 'space-y-5 xl:col-span-6'}>
+          {/* Live Hair-Strand Dye & Peroxide Lift Visual Preview */}
+          <div className="salon-card overflow-hidden p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-extrabold text-[#1C1917]">
+                  实时发束显色与双氧提浅仿真预览
+                </div>
+                <p className="mt-0.5 text-xs text-[#78716C]">
+                  随左侧底色、目标色与双氧浓度实时联动；命中安全红牌时自动锁止上色
+                </p>
+              </div>
+              <a
+                href="http://localhost:5175"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#D5CBBD] bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#92400E] hover:bg-[#FEF3C7]"
+                title="打开独立超模逐帧环绕上色展示台（需启动 start-presentation.ps1 或 start-all-demo.ps1）"
+              >
+                <span>打开超模环绕上色台</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-11 sm:items-center">
+              {/* Base Hair Strand */}
+              <div className="rounded-xl border border-[#E6DFD5] bg-[#FAF8F5] p-3 sm:col-span-4">
+                <div className="flex items-center justify-between text-[11px] text-[#78716C]">
+                  <span>当前原发底色</span>
+                  <span className="font-mono font-bold text-[#1C1917]">
+                    {form.current_base_level}° 底色
+                  </span>
+                </div>
+                <div
+                  className="mt-2 h-11 w-full rounded-lg border border-black/10 shadow-inner"
+                  style={{
+                    background: `repeating-linear-gradient(98deg, ${baseSwatchHex} 0px, ${baseSwatchHex} 7px, rgba(255,255,255,0.13) 8px, ${baseSwatchHex} 13px)`,
+                  }}
+                />
+                <div className="mt-1.5 text-[11px] text-[#57534E]">
+                  受损 {form.damage_level} 级 · 白发 {form.grey_hair_ratio}%
+                </div>
+              </div>
+
+              {/* Peroxide Reaction Bridge */}
+              <div className="flex flex-col items-center justify-center py-1 text-center sm:col-span-3">
+                <span
+                  className={`rounded-full px-2.5 py-1 font-mono text-xs font-extrabold ${
+                    isRedBlocked
+                      ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                      : 'bg-[#FEF3C7] text-[#92400E]'
+                  }`}
+                >
+                  {isRedBlocked ? '红牌熔断' : `${form.requested_peroxide_vol}% 双氧`}
+                </span>
+                <span className="mt-1 text-[11px] font-semibold text-[#78716C]">
+                  {isRedBlocked
+                    ? '禁止高危提浅'
+                    : liftDegrees > 0
+                      ? `温和提浅 +${liftDegrees} 度`
+                      : '同度/压深沉积'}
+                </span>
+              </div>
+
+              {/* Target Dyed Hair Strand */}
+              <div
+                className={`rounded-xl border p-3 sm:col-span-4 ${
+                  isRedBlocked
+                    ? 'border-[#FCA5A5] bg-[#FEF2F2]'
+                    : 'border-[#D5CBBD] bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className={isRedBlocked ? 'font-bold text-[#B91C1C]' : 'text-[#78716C]'}>
+                    {isRedBlocked ? '已阻断上头' : '目标显色预估'}
+                  </span>
+                  <span className="font-mono font-bold text-[#1C1917]">
+                    {isRedBlocked ? 'LOCKED' : `${form.target_level}° ${form.target_color_name}`}
+                  </span>
+                </div>
+                <div
+                  className="mt-2 h-11 w-full rounded-lg border border-black/10 transition-all duration-300"
+                  style={{
+                    background: isRedBlocked
+                      ? 'repeating-linear-gradient(135deg, #FEE2E2 0px, #FEE2E2 10px, #FCA5A5 10px, #FCA5A5 20px)'
+                      : `linear-gradient(95deg, ${targetSwatch.primary} 0%, ${targetSwatch.highlight} 48%, ${targetSwatch.primary} 100%)`,
+                  }}
+                />
+                <div className="mt-1.5 truncate text-[11px] font-medium text-[#57534E]">
+                  {isRedBlocked ? '需先执行隐藏发束测试或改低损方案' : targetSwatch.label}
+                </div>
+              </div>
+            </div>
+          </div>
+
           {calcError && (
             <div className="rounded-2xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-5 text-xs text-[#92400E]">
               <div className="flex items-start gap-2.5">
@@ -926,6 +1131,48 @@ export const FormulaPage: React.FC<FormulaPageProps> = ({
                   </div>
                 )}
               </div>
+
+              {onForwardToCapture && calcResult.formula_plan.steps.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DFD5] bg-[#FAF8F5] p-4">
+                  <div className="text-xs text-[#57534E]">
+                    <strong className="text-[#1C1917]">下一步门店闭环：</strong>
+                    调膏施工完成后，将当前克重处方一键带入无感采集台写入老客「一人一档」。
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const activeCust =
+                        customers.find((c) => c.customer_uid === selectedCustomerId) ??
+                        SEED_DEMO_CUSTOMERS_FALLBACK.find(
+                          (c) => c.customer_uid === selectedCustomerId
+                        );
+                      const custUid = activeCust?.customer_uid ?? 'CUST-1004';
+                      const custName = (activeCust?.name ?? '李同学').replace(/（.*?）/g, '');
+                      const mixSummary = calcResult.formula_plan.steps
+                        .flatMap((s) => s.mix.map((m) => `${m.code} ${m.grams}克`))
+                        .join('加');
+                      const estTicket = Math.max(
+                        168,
+                        Math.round((calcResult.formula_plan.estimated_material_cost_rmb * 5.2) / 10) *
+                          10 +
+                          8
+                      );
+                      onForwardToCapture({
+                        handoffId: Date.now(),
+                        customerUid: custUid,
+                        customerName: custName,
+                        brandName: calcResult.formula_plan.brand_name,
+                        planTitle: calcResult.formula_plan.plan_title,
+                        synthesizedVoiceText: `${custName}今天${calcResult.formula_plan.brand_name}${mixSummary}，按安全处方施工${form.target_color_name}，收了${estTicket}`,
+                      });
+                    }}
+                    className="touch-btn inline-flex items-center gap-2 rounded-xl bg-[#15803D] px-4 text-xs font-extrabold text-white hover:bg-[#166534] cursor-pointer"
+                  >
+                    <Mic className="h-4 w-4" />
+                    <span>同步处方至施工采集建档</span>
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             !isStreaming && (
